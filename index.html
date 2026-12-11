@@ -62,6 +62,7 @@
   .btn.secondary{background:#e7edf5;color:var(--brand)}
   .btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--line)}
   .btn.danger{background:var(--danger)}
+  .btn.danger-txt{color:var(--danger)}
   .btn.big{width:100%;font-size:18px;min-height:56px}
   .btn.small{min-height:34px;padding:6px 10px;font-size:14px}
   .btn:disabled{opacity:.55;cursor:default}
@@ -419,7 +420,7 @@
       </div>
       <div class="card">
         <h2>Task list</h2>
-        <div class="muted">These show up in everyone's “What are you working on?” menu. Drag order with the arrows.</div>
+        <div class="muted">These show up in everyone's “What are you working on?” menu. Use the arrows to change the order.</div>
         <ul class="list" id="cat-list" style="margin-top:8px"></ul>
         <label class="check" style="margin:14px 0 6px"><input type="checkbox" id="allow-custom"> Allow users to create their own tasks</label>
         <div class="muted" style="font-size:13px">When on, everyone's task menu starts with “+ Add new task”, and tasks they've used before show under “My past tasks”.</div>
@@ -1072,10 +1073,14 @@ $('#allow-custom').onchange=async()=>{ const el=$('#allow-custom');
   catch(e){ el.checked=!el.checked; toast(e.message); } };
 function renderCats(){
   $('#cat-list').innerHTML=catDraft.map((c,i)=>'<li><div class="main"><input type="text" value="'+esc(c.name)+'" data-i="'+i+'"'+(c.active?'':' style="opacity:.5"')+'></div>'+
-    '<button class="btn ghost small" data-up="'+i+'" title="Move up">↑</button><button class="btn ghost small" data-tog="'+i+'">'+(c.active?'Hide':'Show')+'</button></li>').join('');
+    '<button class="btn ghost small" data-up="'+i+'" title="Move up">↑</button><button class="btn ghost small danger-txt" data-del="'+i+'">Delete</button></li>').join('');
   $('#cat-list').querySelectorAll('input').forEach(inp=>inp.oninput=()=>catDraft[inp.dataset.i].name=inp.value);
   $('#cat-list').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.up; if(i>0){ [catDraft[i-1],catDraft[i]]=[catDraft[i],catDraft[i-1]]; renderCats(); } });
-  $('#cat-list').querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{ const c=catDraft[+b.dataset.tog]; c.active=!c.active; renderCats(); });
+  $('#cat-list').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    const i=+b.dataset.del, c=catDraft[i];
+    if(!await ask('Delete "'+c.name+'"?','Nobody will be able to pick it anymore. Time already logged under it stays in the reports.','Yes, delete')) return;
+    catDraft.splice(i,1); renderCats(); $('#cat-save').click();
+  });
 }
 $('#cat-add').onclick=()=>{ const v=$('#cat-new').value.trim(); if(!v) return; catDraft.push({name:v,active:true}); $('#cat-new').value=''; renderCats(); };
 $('#cat-save').onclick=async()=>{ const b=$('#cat-save'); busy(b,true);
