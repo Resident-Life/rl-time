@@ -319,8 +319,11 @@
           <div><label for="m-cat">Task</label><select id="m-cat"></select></div>
         </div>
         <div class="row">
-          <div><label for="m-h">Hours</label><input id="m-h" type="number" inputmode="numeric" min="0" max="24" placeholder="0"></div>
-          <div><label for="m-m">Minutes</label><input id="m-m" type="number" inputmode="numeric" min="0" max="59" step="5" placeholder="0"></div>
+          <div><label for="m-start">Start time</label><input id="m-start" type="time"></div>
+          <div><label for="m-end">End time</label><input id="m-end" type="time"></div>
+        </div>
+        <div class="row" style="align-items:flex-end">
+          <div><label>Total</label><div id="m-total" style="font-weight:600;font-size:18px;padding:10px 0">—</div></div>
           <div><label for="m-people">No. of people</label><input id="m-people" type="number" inputmode="numeric" min="0" placeholder="—"></div>
         </div>
         <label for="m-notes">Notes</label>
@@ -719,14 +722,24 @@ $('#r-cancel').onclick=async()=>{
 };
 
 /* ================= manual entry ================= */
+function spanOf(daySel,aSel,bSel){
+  const a=$(aSel).value, b=$(bSel).value, day=$(daySel).value;
+  if(!a||!b||!day) return null;
+  const st=new Date(day+'T'+a), en=new Date(day+'T'+b);
+  if(en<st) en.setDate(en.getDate()+1);           // ended after midnight
+  return { start:st.toISOString(), end:en.toISOString(), minutes:Math.round((en-st)/60000) };
+}
+function mTotal(){ const sp=spanOf('#m-date','#m-start','#m-end'); $('#m-total').textContent=sp?fmtDur(sp.minutes):'—'; }
+['#m-start','#m-end','#m-date'].forEach(x=>$(x).addEventListener('input',mTotal));
 $('#m-save').onclick=async()=>{
   $('#m-err').textContent='';
-  const minutes=(Number($('#m-h').value)||0)*60+(Number($('#m-m').value)||0);
-  if(!minutes){ $('#m-err').textContent='Enter how long it took.'; return; }
+  const sp=spanOf('#m-date','#m-start','#m-end');
+  if(!sp){ $('#m-err').textContent='Enter a start time and an end time.'; return; }
+  if(!sp.minutes){ $('#m-err').textContent='The end time must be after the start time.'; return; }
   const b=$('#m-save'); busy(b,true);
   try{
-    const r=await api('addEntry',{date:$('#m-date').value,category:getCat('#m-cat'),minutes,people:$('#m-people').value,notes:$('#m-notes').value,photos:S.photos.m});
-    rememberTask(r.entry.category); ['#m-h','#m-m','#m-people','#m-notes'].forEach(s=>$(s).value=''); S.photos.m=[]; renderThumbs('m');
+    const r=await api('addEntry',{date:$('#m-date').value,category:getCat('#m-cat'),start:sp.start,end:sp.end,minutes:sp.minutes,people:$('#m-people').value,notes:$('#m-notes').value,photos:S.photos.m});
+    rememberTask(r.entry.category); ['#m-start','#m-end','#m-people','#m-notes'].forEach(s=>$(s).value=''); mTotal(); S.photos.m=[]; renderThumbs('m');
     toast('Entry saved'); loadToday(); if(S.calFromDay){ S.calFromDay=false; showTab('cal'); }
   }catch(e){ $('#m-err').textContent=e.message; } finally{ busy(b,false); }
 };
