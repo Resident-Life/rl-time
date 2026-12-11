@@ -383,8 +383,12 @@
       </div>
       <div id="task-past" class="hidden">
       <div class="card">
-        <h2>Record a past task</h2>
-        <div class="muted" style="margin-top:-6px">Just enter how long. No need to clock in and out.</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <h2 style="margin:0">Record a past task</h2>
+          <button class="btn" id="m-save" style="flex:none">Save entry</button>
+        </div>
+        <div class="err" id="m-err"></div>
+        <div class="muted" style="margin-top:4px">Just enter how long. No need to clock in and out.</div>
         <div class="row">
           <div><label for="m-date">Date</label><input id="m-date" type="date"></div>
           <div><label for="m-cat">Task</label><select id="m-cat"></select></div>
@@ -403,8 +407,6 @@
         <textarea id="m-notes" placeholder="Lunch w/ Abby, shared my story, prayed together…"></textarea>
         <div class="photo-row"><label class="photo-btn">📷 Take photo<input type="file" accept="image/*" capture="environment" data-target="m"></label><label class="photo-btn">🖼️ Choose photos<input type="file" accept="image/*" multiple data-target="m"></label><span class="muted photo-count" id="m-pcount"></span></div>
         <div class="thumbs" id="m-thumbs"></div>
-        <div class="btns"><button class="btn" id="m-save">Save entry</button></div>
-        <div class="err" id="m-err"></div>
       </div>
       </div>
 
