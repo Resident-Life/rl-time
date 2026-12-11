@@ -83,6 +83,10 @@
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:12px}
   .seg button{border:0;background:#fff;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;color:var(--muted)}
   .seg button.on{background:var(--brand);color:#fff}
+  .stepper{display:flex;align-items:stretch;gap:6px}
+  .stepper input{flex:1;min-width:0;text-align:center;font-size:18px;font-weight:600}
+  .stepper .step{flex:none;width:48px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--brand);font-size:24px;font-weight:600;cursor:pointer;line-height:1}
+  .stepper .step:active{background:#eef0f3}
   .hchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .goalbar{height:10px;border-radius:99px;background:#e9edf3;overflow:hidden;margin-top:8px}
   .goalbar i{display:block;height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .4s ease}
@@ -356,7 +360,7 @@
         </div>
         <div id="m-hours-box">
           <label for="m-hours">How long (hours)</label>
-          <input id="m-hours" type="number" inputmode="decimal" step="0.25" min="0.25" max="24" placeholder="e.g. 1.5">
+          <div class="stepper"><button type="button" class="step" data-step="-0.25" data-for="m-hours" aria-label="15 minutes less">−</button><input id="m-hours" type="number" inputmode="decimal" step="0.25" min="0.25" max="24" placeholder="e.g. 1.5"><button type="button" class="step" data-step="0.25" data-for="m-hours" aria-label="15 minutes more">+</button></div>
           <div class="hchips"><button class="chip" data-h="0.25">¼ h</button><button class="chip" data-h="0.5">½ h</button><button class="chip" data-h="0.75">¾ h</button><button class="chip" data-h="1">1 h</button><button class="chip" data-h="1.5">1½ h</button><button class="chip" data-h="2">2 h</button><button class="chip" data-h="3">3 h</button></div>
         </div>
         
@@ -497,7 +501,7 @@
       <div><label for="e-cat">Task</label><select id="e-cat"></select></div>
     </div>
     <div class="row" style="align-items:flex-end">
-      <div><label for="e-hours">How long (hours)</label><input id="e-hours" type="number" inputmode="decimal" step="0.25" min="0.25" max="24"></div>
+      <div><label for="e-hours">How long (hours)</label><div class="stepper"><button type="button" class="step" data-step="-0.25" data-for="e-hours" aria-label="15 minutes less">−</button><input id="e-hours" type="number" inputmode="decimal" step="0.25" min="0.25" max="24"><button type="button" class="step" data-step="0.25" data-for="e-hours" aria-label="15 minutes more">+</button></div></div>
       <div><label for="e-people">No. of people</label><input id="e-people" type="number" inputmode="numeric" min="0"></div>
     </div>
     <div class="hchips" id="e-chips"><button class="chip" data-h="0.25">¼ h</button><button class="chip" data-h="0.5">½ h</button><button class="chip" data-h="0.75">¾ h</button><button class="chip" data-h="1">1 h</button><button class="chip" data-h="1.5">1½ h</button><button class="chip" data-h="2">2 h</button><button class="chip" data-h="3">3 h</button></div>
@@ -787,6 +791,10 @@ function mMinutes(){ const h=Number($('#m-hours').value); return h>0? Math.round
 function mTotal(){ const m=mMinutes(); $('#m-total').textContent=m?fmtDur(m):'—';
   $$('#m-hours-box .chip').forEach(c=>c.classList.toggle('on', Number(c.dataset.h)*60===m)); }
 $('#m-hours').addEventListener('input',mTotal);
+/* − / + buttons: 15 minutes at a time */
+$$('.stepper .step').forEach(b=>b.onclick=()=>{ const inp=$('#'+b.dataset.for);
+  const v=Math.max(0.25, Math.min(24, Math.round(((Number(inp.value)||0)+Number(b.dataset.step))*4)/4));
+  inp.value=v; inp.dispatchEvent(new Event('input')); });
 $('#m-save').onclick=async()=>{
   $('#m-err').textContent='';
   const m=mMinutes(); if(!m){ $('#m-err').textContent='Enter how many hours (like 1.5).'; return; }
