@@ -121,6 +121,7 @@
   .pill5 span{position:relative;z-index:1}
   .pill5 b{font-weight:700}
   @media (max-width:520px){ .pills{grid-template-columns:repeat(3,1fr)} }
+  #today-list li.day-h{display:flex;justify-content:space-between;background:none;border:0;padding:12px 2px 4px;font-size:13px;font-weight:700;color:var(--brand);cursor:default}
   .rep-choice{display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;border:1px solid var(--line);font:inherit;color:inherit}
   .rep-choice:hover{border-color:var(--brand)}
   .rep-choice .rc-ic{font-size:28px;flex:none}
@@ -430,7 +431,7 @@
       </div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:baseline">
-          <h2 id="today-title">Today</h2><b id="today-total"></b>
+          <h2 id="today-title">This week’s entries</h2><b id="today-total"></b>
         </div>
         <ul class="list" id="today-list"></ul>
       </div>
@@ -1098,7 +1099,7 @@ function applyView(){
   $('#team-week-card').classList.toggle('hidden', other || !isAdmin());
   $('#week-card').classList.toggle('hidden', viewAll());
   if(isAdmin()){ $('#cal-person').value=viewEmail(); $('#rep-person').value=viewEmail(); }
-  $('#today-title').textContent = viewAll()? 'Today · everyone' : 'Today';
+  $('#today-title').textContent = viewAll()? 'This week’s entries · everyone' : 'This week’s entries';
 }
 function setView(email){
   S.view=email; applyView(); loadToday();
@@ -1108,10 +1109,17 @@ document.addEventListener('change',e=>{ if(e.target.classList && e.target.classL
 async function loadToday(){
   loadWeek();
   try{
-    const r=await api('entries',{from:today(),to:today(),email:viewEmail()});
-    const list=r.entries, total=list.reduce((a,e)=>a+e.minutes,0);
+    // Every entry from this week (Sunday through today), newest day first, under a heading per day.
+    const r=await api('entries',{from:weekStart(),to:today(),email:viewEmail()});
+    const list=r.entries.slice().sort((x,y)=> x.date===y.date ? String(y.createdAt||'').localeCompare(String(x.createdAt||'')) : (x.date<y.date?1:-1));
+    const total=list.reduce((a,e)=>a+e.minutes,0);
     $('#today-total').textContent=fmtDur(total);
-    $('#today-list').innerHTML = list.length? list.map(e=>entryLi(e)).join('') : '<li class="muted">Nothing logged yet today.</li>';
+    const t=today(), yd=iso(new Date(Date.now()-864e5)); let html='', last='';
+    list.forEach(e=>{ if(e.date!==last){ last=e.date;
+        const dm=list.filter(x=>x.date===e.date).reduce((a,x)=>a+x.minutes,0);
+        html+='<li class="day-h"><span>'+(e.date===t?'Today':e.date===yd?'Yesterday':fmtDate(e.date))+'</span><span>'+fmtDur(dm)+'</span></li>'; }
+      html+=entryLi(e); });
+    $('#today-list').innerHTML = list.length? html : '<li class="muted">Nothing logged yet this week.</li>';
     bindEntryClicks('#today-list', list);
   }catch(e){ toast(e.message); }
 }
