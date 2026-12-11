@@ -72,6 +72,18 @@
   .timer{font-variant-numeric:tabular-nums;font-size:46px;font-weight:700;text-align:center;
     color:var(--text);letter-spacing:1px;margin:4px 0}
   .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#eef0f3;color:#38414d;font-weight:600}
+  .tgt{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);white-space:nowrap}
+  .tgt input{width:64px;padding:8px 6px;text-align:center}
+  .catrow{display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:10px;align-items:center;font-size:13px;margin-top:8px}
+  .catrow .goalbar{margin:0;height:8px}
+  .catrow .goalbar.over i{background:#c98a1b}
+  .catchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .catchips span{font-size:11px;padding:2px 7px;border-radius:99px;background:#eef0f3;color:#38414d}
+  .catchips span.ok{background:#e3f2ea;color:#1f6b43}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:12px}
+  .seg button{border:0;background:#fff;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;color:var(--muted)}
+  .seg button.on{background:var(--brand);color:#fff}
+  .hchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .goalbar{height:10px;border-radius:99px;background:#e9edf3;overflow:hidden;margin-top:8px}
   .goalbar i{display:block;height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .4s ease}
   .goalbar.done i{background:#2e8b57}
@@ -281,7 +293,7 @@
         <h2>Start a task</h2>
         <label for="t-cat">What are you working on?</label>
         <select id="t-cat"></select>
-        <label for="t-notes">Notes (optional)</label>
+        <label for="t-notes">Details (optional)</label>
         <input id="t-notes" type="text" placeholder="e.g. Coffee with Jake, planning retreat">
         <label for="t-people">Number of people (optional)</label>
         <input id="t-people" type="number" inputmode="numeric" min="0" placeholder="0">
@@ -314,6 +326,7 @@
         </div>
         <div class="goalbar"><i id="week-bar"></i></div>
         <div class="muted" id="week-note" style="font-size:13px;margin-top:6px"></div>
+        <div id="week-cats"></div>
       </div>
 
       <div class="card hidden" id="team-week-card">
@@ -333,12 +346,18 @@
     <div id="tab-add" class="hidden">
       <div class="card">
         <h2>Add time manually</h2>
-        <div class="muted" style="margin-top:-6px">For time you didn't run the timer for.</div>
+        <div class="muted" style="margin-top:-6px">Just enter how long. No need to clock in and out.</div>
         <div class="row">
           <div><label for="m-date">Date</label><input id="m-date" type="date"></div>
           <div><label for="m-cat">Task</label><select id="m-cat"></select></div>
         </div>
-        <div class="row">
+        <div class="seg" id="m-mode"><button data-mode="hours" class="on">Hours</button><button data-mode="times">Start &amp; end time</button></div>
+        <div id="m-hours-box">
+          <label for="m-hours">How long (hours)</label>
+          <input id="m-hours" type="number" inputmode="decimal" step="0.25" min="0.25" max="24" placeholder="e.g. 1.5">
+          <div class="hchips"><button class="chip" data-h="0.25">¼ h</button><button class="chip" data-h="0.5">½ h</button><button class="chip" data-h="0.75">¾ h</button><button class="chip" data-h="1">1 h</button><button class="chip" data-h="1.5">1½ h</button><button class="chip" data-h="2">2 h</button><button class="chip" data-h="3">3 h</button></div>
+        </div>
+        <div class="row hidden" id="m-times-box">
           <div><label for="m-start">Start time</label><input id="m-start" type="time"></div>
           <div><label for="m-end">End time</label><input id="m-end" type="time"></div>
         </div>
@@ -346,8 +365,8 @@
           <div><label>Total</label><div id="m-total" style="font-weight:600;font-size:18px;padding:10px 0">—</div></div>
           <div><label for="m-people">No. of people</label><input id="m-people" type="number" inputmode="numeric" min="0" placeholder="—"></div>
         </div>
-        <label for="m-notes">Notes</label>
-        <textarea id="m-notes" placeholder="What did you do?"></textarea>
+        <label for="m-notes">Details</label>
+        <textarea id="m-notes" placeholder="Lunch w/ Abby, shared my story, prayed together…"></textarea>
         <label class="photo-btn">📷 Add photo<input type="file" accept="image/*" multiple data-target="m"></label>
         <div class="thumbs" id="m-thumbs"></div>
         <div class="btns"><button class="btn" id="m-save">Save entry</button></div>
@@ -414,6 +433,7 @@
         <h3>By task</h3>
         <table class="mini" id="rep-bycat"></table>
         <div id="rep-byperson-wrap" class="hidden"><h3>By person</h3><table class="mini" id="rep-byperson"></table></div>
+        <div id="rep-byweek-wrap" class="hidden"><h3>Week by week</h3><div style="overflow-x:auto"><table class="mini" id="rep-byweek"></table></div></div>
         <h3>Entries</h3>
         <div id="rep-list"></div>
       </div>
@@ -439,7 +459,11 @@
       </div>
       <div class="card">
         <h2>Task list</h2>
-        <div class="muted">These show up in everyone's “What are you working on?” menu. Use the arrows to change the order.</div>
+        <div class="muted">These show up in everyone's “What are you working on?” menu. Set a weekly target in hours for each one (min–max) to show progress bars. Use the arrows to change the order.</div>
+        <div class="row" style="margin-top:10px;align-items:flex-end">
+          <div><label for="team-goal">Weekly hours goal for everyone</label><input id="team-goal" type="text" inputmode="decimal" placeholder="e.g. 12-15"></div>
+          <div class="muted" style="font-size:12px;padding-bottom:10px">Anyone can have their own goal under Users.</div>
+        </div>
         <ul class="list" id="cat-list" style="margin-top:8px"></ul>
         <label class="check" style="margin:14px 0 6px"><input type="checkbox" id="allow-custom"> Allow users to create their own tasks</label>
         <div class="muted" style="font-size:13px">When on, everyone's task menu starts with “+ Add new task”, and tasks they've used before show under “My past tasks”.</div>
@@ -472,7 +496,7 @@
       <div><label>Total</label><div id="e-total" style="font-weight:600;font-size:18px;padding:10px 0">—</div></div>
       <div><label for="e-people">No. of people</label><input id="e-people" type="number" inputmode="numeric" min="0"></div>
     </div>
-    <label for="e-notes">Notes</label>
+    <label for="e-notes">Details</label>
     <textarea id="e-notes"></textarea>
     <label>Photos</label>
     <div class="thumbs" id="e-thumbs"></div>
@@ -639,7 +663,7 @@ async function boot(){
   if(!store.get()){ showLogin(); return; }
   try{
     const r = await api('bootstrap');
-    S.user=r.user; S.categories=r.categories; S.timer=r.timer; S.editDays=r.editWindowDays||7; S.allowCustom=!!r.allowCustom; S.myTasks=r.myTasks||[];
+    S.user=r.user; S.categories=r.categories; S.targets=r.targets||{}; S.defaultGoal=r.defaultGoal||''; S.timer=r.timer; S.editDays=r.editWindowDays||7; S.allowCustom=!!r.allowCustom; S.myTasks=r.myTasks||[];
   }catch(e){ showLogin(); $('#li-err').textContent = e.message==='Please sign in again.'?'':e.message; return; }
   $('#view-login').classList.add('hidden'); $('#view-app').classList.remove('hidden');
   playIntro(S.justSignedIn); S.justSignedIn=false;
@@ -753,17 +777,30 @@ function spanOf(daySel,aSel,bSel){
   if(en<st) en.setDate(en.getDate()+1);           // ended after midnight
   return { start:st.toISOString(), end:en.toISOString(), minutes:Math.round((en-st)/60000) };
 }
-function mTotal(){ const sp=spanOf('#m-date','#m-start','#m-end'); $('#m-total').textContent=sp?fmtDur(sp.minutes):'—'; }
-['#m-start','#m-end','#m-date'].forEach(x=>$(x).addEventListener('input',mTotal));
+let mMode = (()=>{ try{ return localStorage.getItem('rl_addmode')||'hours'; }catch(e){ return 'hours'; } })();
+function setMode(m){ mMode=m; try{ localStorage.setItem('rl_addmode',m); }catch(e){}
+  $$('#m-mode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  $('#m-hours-box').classList.toggle('hidden',m!=='hours'); $('#m-times-box').classList.toggle('hidden',m!=='times'); mTotal(); }
+$$('#m-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$$('#m-hours-box .chip').forEach(c=>c.onclick=()=>{ $('#m-hours').value=c.dataset.h; mTotal(); });
+function mMinutes(){ const h=Number($('#m-hours').value); return h>0? Math.round(h*4)/4*60 : 0; }
+function mTotal(){
+  if(mMode==='hours'){ const m=mMinutes(); $('#m-total').textContent=m?fmtDur(m):'—';
+    $$('#m-hours-box .chip').forEach(c=>c.classList.toggle('on', Number(c.dataset.h)*60===m)); return; }
+  const sp=spanOf('#m-date','#m-start','#m-end'); $('#m-total').textContent=sp?fmtDur(sp.minutes):'—'; }
+['#m-start','#m-end','#m-date','#m-hours'].forEach(x=>$(x).addEventListener('input',mTotal));
+setMode(mMode);
 $('#m-save').onclick=async()=>{
   $('#m-err').textContent='';
-  const sp=spanOf('#m-date','#m-start','#m-end');
-  if(!sp){ $('#m-err').textContent='Enter a start time and an end time.'; return; }
-  if(!sp.minutes){ $('#m-err').textContent='The end time must be after the start time.'; return; }
+  let sp;
+  if(mMode==='hours'){ const m=mMinutes(); if(!m){ $('#m-err').textContent='Enter how many hours (like 1.5).'; return; } sp={start:'',end:'',minutes:m}; }
+  else { sp=spanOf('#m-date','#m-start','#m-end');
+    if(!sp){ $('#m-err').textContent='Enter a start time and an end time.'; return; }
+    if(!sp.minutes){ $('#m-err').textContent='The end time must be after the start time.'; return; } }
   const b=$('#m-save'); busy(b,true);
   try{
     const r=await api('addEntry',{date:$('#m-date').value,category:getCat('#m-cat'),start:sp.start,end:sp.end,minutes:sp.minutes,people:$('#m-people').value,notes:$('#m-notes').value,photos:S.photos.m});
-    rememberTask(r.entry.category); ['#m-start','#m-end','#m-people','#m-notes'].forEach(s=>$(s).value=''); mTotal(); S.photos.m=[]; renderThumbs('m');
+    rememberTask(r.entry.category); ['#m-start','#m-end','#m-hours','#m-people','#m-notes'].forEach(s=>$(s).value=''); mTotal(); S.photos.m=[]; renderThumbs('m');
     toast('Entry saved'); loadToday(); if(S.calFromDay){ S.calFromDay=false; showTab('cal'); }
   }catch(e){ $('#m-err').textContent=e.message; } finally{ busy(b,false); }
 };
@@ -801,29 +838,46 @@ $('#dlg-photo').onclick=()=>$('#dlg-photo').close();
 /* ================= today ================= */
 /* ---- weekly goal ---- */
 function weekStart(){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return iso(d); }  // Monday
-function goalText(min, goal){
-  if(!goal) return { pct: 0, note: 'No weekly goal set.' };
-  const left=goal*60-min;
-  return { pct: Math.min(100, Math.round(min/(goal*60)*100)),
-           note: left>0 ? fmtDur(left)+' to go to reach '+goal+'h' : 'Goal of '+goal+'h reached 🎉' };
+function goalRange(v){
+  const m=String(v==null?'':v).match(/(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?))?/);
+  if(!m) return null; let a=+m[1], b=m[2]?+m[2]:a; if(b<a) [a,b]=[b,a]; return b? {min:a,max:b} : null;
+}
+const rangeLbl = r => r ? (r.min===r.max? r.min+'h' : r.min+'–'+r.max+'h') : '';
+function userGoal(u){ return goalRange((u&&u.weeklyGoal) || S.defaultGoal); }
+function goalText(min, g){
+  if(!g) return { pct: 0, note: 'No weekly goal set.', done:false };
+  const h=min/60, left=g.min*60-min;
+  return { pct: Math.min(100, Math.round(min/(g.max*60)*100)), done: h>=g.min,
+           note: left>0 ? fmtDur(left)+' to go to reach '+rangeLbl(g) : (h>g.max ? 'Over the '+rangeLbl(g)+' goal this week' : 'In your '+rangeLbl(g)+' goal 🎉') };
+}
+function catBreakdown(list){ const by={}; list.forEach(e=>{ by[e.category]=(by[e.category]||0)+e.minutes; }); return by; }
+function catRows(by){
+  const t=S.targets||{}, names=Object.keys(t); if(!names.length) return '';
+  return names.map(n=>{ const m=by[n]||0, r=t[n], h=m/60, pct=Math.min(100,Math.round(h/(r.max||1)*100));
+    const cls = h>r.max? ' over' : h>=r.min? ' done' : '';
+    return '<div class="catrow"><span>'+esc(n)+'</span><div class="goalbar'+cls+'"><i style="width:'+pct+'%"></i></div><span>'+hrs(m)+' / '+rangeLbl(r)+'</span></div>'; }).join('');
 }
 async function loadWeek(){
   try{
     const admin=S.user.role==='admin';
     const r=await api('entries',{from:weekStart(),to:today(),email: admin? '' : S.user.email});
     const by={}; r.entries.forEach(e=>{ by[e.email]=(by[e.email]||0)+e.minutes; });
-    const mine=by[S.user.email]||0, goal=S.user.weeklyGoal;
+    const mine=by[S.user.email]||0, goal=userGoal(S.user);
     const g=goalText(mine, goal);
-    $('#week-total').textContent=fmtDur(mine)+(goal?' of '+goal+'h':'');
-    $('#week-bar').style.width=g.pct+'%'; $('#week-bar').parentNode.classList.toggle('done', !!goal && g.pct>=100);
+    $('#week-total').textContent=fmtDur(mine)+(goal?' of '+rangeLbl(goal):'');
+    $('#week-bar').style.width=g.pct+'%'; $('#week-bar').parentNode.classList.toggle('done', g.done);
     $('#week-note').textContent=g.note;
+    $('#week-cats').innerHTML=catRows(catBreakdown(r.entries.filter(e=>e.email===S.user.email)));
     $('#team-week-card').classList.toggle('hidden', !admin);
     if(admin){
       const people=(S.users||[]).filter(u=>u.status!=='disabled' && u.email!==S.user.email);
       $('#team-week').innerHTML = people.length ? people.map(u=>{
-        const m=by[u.email]||0, t=goalText(m,u.weeklyGoal);
-        return '<li><div class="tw-top"><b>'+esc(u.name||u.email)+'</b><span>'+fmtDur(m)+(u.weeklyGoal?' of '+u.weeklyGoal+'h':'')+'</span></div>'+
-          (u.weeklyGoal?'<div class="goalbar'+(t.pct>=100?' done':'')+'"><i style="width:'+t.pct+'%"></i></div><div class="muted" style="font-size:12px;margin-top:4px">'+t.note+'</div>':'<div class="muted" style="font-size:12px">No weekly goal set.</div>')+'</li>';
+        const m=by[u.email]||0, gr=userGoal(u), t=goalText(m,gr);
+        const cb=catBreakdown(r.entries.filter(e=>e.email===u.email)), tg=S.targets||{};
+        const chips=Object.keys(tg).map(n=>{ const h=(cb[n]||0)/60; return '<span class="'+(h>=tg[n].min?'ok':'')+'">'+esc(n)+' '+hrs(cb[n]||0)+'/'+rangeLbl(tg[n])+'</span>'; }).join('');
+        return '<li><div class="tw-top"><b>'+esc(u.name||u.email)+'</b><span>'+fmtDur(m)+(gr?' of '+rangeLbl(gr):'')+'</span></div>'+
+          (gr?'<div class="goalbar'+(t.done?' done':'')+'"><i style="width:'+t.pct+'%"></i></div><div class="muted" style="font-size:12px;margin-top:4px">'+t.note+'</div>':'<div class="muted" style="font-size:12px">No weekly goal set.</div>')+
+          (chips?'<div class="catchips">'+chips+'</div>':'')+'</li>';
       }).join('') : '<li class="muted">No one else on the team yet.</li>';
     }
   }catch(e){ /* quiet */ }
@@ -994,6 +1048,15 @@ function renderReport(){
   $('#rep-bycat').innerHTML = sum.byCat.length? tbl(sum.byCat) : '<tr><td class="muted">No time in this range.</td></tr>';
   $('#rep-byperson-wrap').classList.toggle('hidden',!everyone);
   if(everyone) $('#rep-byperson').innerHTML=tbl(sum.byPerson);
+  // week by week, by category (Monday weeks)
+  const wk=d=>{ const x=new Date(d+'T12:00'); x.setDate(x.getDate()-((x.getDay()+6)%7)); return iso(x); };
+  const cats=Object.keys(S.targets||{}); const W={};
+  list.forEach(e=>{ const w=wk(e.date), c=cats.includes(e.category)?e.category:'Other'; W[w]=W[w]||{}; W[w][c]=(W[w][c]||0)+e.minutes; W[w]._t=(W[w]._t||0)+e.minutes; });
+  const cols=cats.concat(Object.values(W).some(w=>w.Other)?['Other']:[]), weeks=Object.keys(W).sort();
+  $('#rep-byweek-wrap').classList.toggle('hidden', weeks.length<1);
+  $('#rep-byweek').innerHTML='<tr><th>Week of</th>'+cols.map(c=>'<th style="text-align:right">'+esc(c)+'</th>').join('')+'<th style="text-align:right">Total</th></tr>'+
+    weeks.map(w=>'<tr><td>'+fmtDate(w)+'</td>'+cols.map(c=>{ const m=W[w][c]||0, t=(S.targets||{})[c], ok=t&&m/60>=t.min;
+      return '<td class="n"'+(ok?' style="color:#1f6b43;font-weight:600"':'')+'>'+(m?hrs(m):'–')+'</td>'; }).join('')+'<td class="n"><b>'+hrs(W[w]._t)+'</b></td></tr>').join('');
   const days={}; list.forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
   $('#rep-list').innerHTML = Object.keys(days).sort().reverse().map(d=>{
     const tot=days[d].reduce((a,e)=>a+e.minutes,0);
@@ -1100,7 +1163,7 @@ async function loadUsers(){
         (me?'':'<button class="btn ghost small" data-act="role" data-e="'+esc(u.email)+'">'+(u.role==='admin'?'Make team member':'Make admin')+'</button>'+
         '<button class="btn ghost small" data-act="'+(u.status==='disabled'?'enable':'disable')+'" data-e="'+esc(u.email)+'">'+(u.status==='disabled'?'Re-enable':'Disable')+'</button>')+
         '<button class="btn ghost small" data-act="rename" data-e="'+esc(u.email)+'">Rename</button>'+
-        '<button class="btn ghost small" data-act="goal" data-e="'+esc(u.email)+'">'+(u.weeklyGoal?'Goal: '+u.weeklyGoal+'h/week':'Set weekly goal')+'</button>'+
+        '<button class="btn ghost small" data-act="goal" data-e="'+esc(u.email)+'">'+(u.weeklyGoal?'Goal: '+rangeLbl(goalRange(u.weeklyGoal))+'/week':'Goal: team default'+(S.defaultGoal?' ('+rangeLbl(goalRange(S.defaultGoal))+')':''))+'</button>'+
         '</div></div></li>';
     }).join('');
     $('#team-list').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>teamAct(b.dataset.act,b.dataset.e,b));
@@ -1114,7 +1177,7 @@ async function teamAct(act,email,btn){
     if(act==='role'){ await api('updateUser',{email,role:u.role==='admin'?'staff':'admin'}); }
     if(act==='disable'){ if(!await ask('Disable '+u.name+'?','They will be signed out everywhere. Their time stays in the reports.','Yes, disable')) return; await api('updateUser',{email,status:'disabled'}); }
     if(act==='enable'){ await api('updateUser',{email,status:'enabled'}); }
-    if(act==='goal'){ const n=prompt('Weekly hours goal for '+(u.name||email)+' (leave empty for none)', u.weeklyGoal||''); if(n===null) return;
+    if(act==='goal'){ const n=prompt('Weekly hours goal for '+(u.name||email)+', like 12 or 12-15. Leave it empty to use the team goal'+(S.defaultGoal?' ('+S.defaultGoal+')':'')+'.', u.weeklyGoal||''); if(n===null) return;
       const r=await api('updateUser',{email,weeklyGoal:n}); const me=r.users.find(x=>x.email===S.user.email); if(me) S.user.weeklyGoal=me.weeklyGoal; toast('Goal saved'); loadWeek(); }
     if(act==='rename'){ const n=prompt('Name for '+email, u.name); if(!n) return; await api('updateUser',{email,name:n});
       if(email===S.user.email){ S.user.name=n; $('#who-name').textContent=n; } }
@@ -1129,14 +1192,17 @@ $('#inv-send').onclick=async()=>{
 };
 
 let catDraft=[];
-async function loadCats(){ try{ const r=await api('categories'); catDraft=r.categories; $('#allow-custom').checked=!!r.allowCustom; renderCats(); }catch(e){ toast(e.message); } }
+async function loadCats(){ try{ const r=await api('categories'); catDraft=r.categories; $('#allow-custom').checked=!!r.allowCustom; $('#team-goal').value=r.defaultGoal||''; renderCats(); }catch(e){ toast(e.message); } }
 $('#allow-custom').onchange=async()=>{ const el=$('#allow-custom');
   try{ const r=await api('setAllowCustom',{allow:el.checked}); S.allowCustom=r.allowCustom; fillCats(); toast(r.allowCustom?'Users can now add their own tasks':'Users can only pick from the task list'); }
   catch(e){ el.checked=!el.checked; toast(e.message); } };
 function renderCats(){
-  $('#cat-list').innerHTML=catDraft.map((c,i)=>'<li><div class="main"><input type="text" value="'+esc(c.name)+'" data-i="'+i+'"'+(c.active?'':' style="opacity:.5"')+'></div>'+
+  $('#cat-list').innerHTML=catDraft.map((c,i)=>'<li style="flex-wrap:wrap"><div class="main" style="min-width:160px"><input type="text" value="'+esc(c.name)+'" data-i="'+i+'"></div>'+
+    '<span class="tgt"><input type="number" step="0.25" min="0" inputmode="decimal" placeholder="min" value="'+esc(c.min||'')+'" data-min="'+i+'" aria-label="Weekly minimum hours">–<input type="number" step="0.25" min="0" inputmode="decimal" placeholder="max" value="'+esc(c.max||'')+'" data-max="'+i+'" aria-label="Weekly maximum hours">h/wk</span>'+
     '<button class="btn ghost small" data-up="'+i+'" title="Move up">↑</button><button class="btn ghost small danger-txt" data-del="'+i+'">Delete</button></li>').join('');
-  $('#cat-list').querySelectorAll('input').forEach(inp=>inp.oninput=()=>catDraft[inp.dataset.i].name=inp.value);
+  $('#cat-list').querySelectorAll('input[data-i]').forEach(inp=>inp.oninput=()=>catDraft[inp.dataset.i].name=inp.value);
+  $('#cat-list').querySelectorAll('input[data-min]').forEach(inp=>inp.oninput=()=>catDraft[inp.dataset.min].min=inp.value);
+  $('#cat-list').querySelectorAll('input[data-max]').forEach(inp=>inp.oninput=()=>catDraft[inp.dataset.max].max=inp.value);
   $('#cat-list').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.up; if(i>0){ [catDraft[i-1],catDraft[i]]=[catDraft[i],catDraft[i-1]]; renderCats(); } });
   $('#cat-list').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     const i=+b.dataset.del, c=catDraft[i];
@@ -1146,7 +1212,7 @@ function renderCats(){
 }
 $('#cat-add').onclick=()=>{ const v=$('#cat-new').value.trim(); if(!v) return; catDraft.push({name:v,active:true}); $('#cat-new').value=''; renderCats(); };
 $('#cat-save').onclick=async()=>{ const b=$('#cat-save'); busy(b,true);
-  try{ const r=await api('saveCategories',{categories:catDraft}); S.categories=r.categories; fillCats(); toast('Task list saved'); }catch(e){ toast(e.message); } finally{ busy(b,false); } };
+  try{ const r=await api('saveCategories',{categories:catDraft,defaultGoal:$('#team-goal').value}); S.categories=r.categories; S.targets=r.targets||{}; S.defaultGoal=r.defaultGoal||''; fillCats(); loadWeek(); toast('Task list saved'); }catch(e){ toast(e.message); } finally{ busy(b,false); } };
 $('#open-sheet').onclick=async()=>{ try{ const r=await api('sheetUrl'); window.open(r.url,'_blank'); }catch(e){ toast(e.message); } };
 
 /* ================= stay in sync across devices ================= */
@@ -1155,7 +1221,7 @@ async function refresh(){
   try{
     const r=await api('bootstrap');
     const before=S.timer?S.timer.startedAt:null, after=r.timer?r.timer.startedAt:null;
-    S.categories=r.categories; S.allowCustom=!!r.allowCustom; S.myTasks=r.myTasks||[];
+    S.categories=r.categories; S.targets=r.targets||{}; S.defaultGoal=r.defaultGoal||''; S.allowCustom=!!r.allowCustom; S.myTasks=r.myTasks||[];
     if(before!==after){ S.timer=r.timer; fillCats(); renderTimer(); }
     loadToday();
     if(S.tab==='cal') loadCal();
