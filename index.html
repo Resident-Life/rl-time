@@ -164,6 +164,28 @@
     #print-area th,#print-area td{border-bottom:1px solid #ccc;padding:5px 4px;text-align:left;vertical-align:top}
     #print-area td.n,#print-area th.n{text-align:right}
   }
+
+/* Sign-in flourish: the RL disc spins once, bounces, then flies forward through the screen (~1.8s). */
+#intro{position:fixed;inset:0;z-index:300;display:grid;place-items:center;pointer-events:none;
+  background:linear-gradient(160deg,#1b365d,#0f2445);transition:opacity .25s ease;perspective:900px}
+#intro[hidden]{display:none}
+#intro.out{opacity:0}
+#intro .intro-disc{width:180px;height:180px;border-radius:50%;background:#fff;display:grid;place-items:center;
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.6),inset 0 -20px 40px rgba(0,0,0,.12);
+  transform-style:preserve-3d;will-change:transform,opacity;animation:intro-fly 1.8s ease-in-out forwards}
+#intro .intro-disc svg{width:150px;height:150px}
+@keyframes intro-fly{
+  0%  {transform:translateZ(-1200px) rotateY(0deg);opacity:0;animation-timing-function:ease-out}
+  10% {opacity:1}
+  40% {transform:translateZ(200px) rotateY(360deg)}
+  55% {transform:translateZ(-80px) rotateY(360deg)}
+  66% {transform:translateZ(0) rotateY(360deg)}
+  74% {transform:translateZ(0) rotateY(360deg);opacity:1;animation-timing-function:cubic-bezier(.6,0,1,.4)}
+  92% {opacity:0}
+  100%{transform:translateZ(1300px) rotateY(360deg);opacity:0}
+}
+@media (prefers-reduced-motion:reduce){#intro{display:none}}
+@media print{#intro{display:none}}
 </style>
 </head>
 <body>
@@ -447,6 +469,7 @@
 </div></dialog>
 <dialog id="dlg-photo"><img id="photo-big" style="max-width:94vw;max-height:86vh;display:block" alt=""></dialog>
 
+<div id="intro" aria-hidden="true" hidden><div class="intro-disc"><svg><use href="#rl-mark"/></svg></div></div>
 <div class="a2hs hidden" id="a2hs" role="dialog" aria-label="Add RL Time to your home screen">
   <div class="top"><svg><use href="#rl-mark"/></svg>
     <div><h3>Add RL Time to your home screen</h3><div class="muted">Open it like an app, and you'll stay signed in.</div></div></div>
@@ -540,7 +563,7 @@ async function verifyPin(){
   if(pin.length!==6){ $('#pin-err').textContent='Enter the 6 digits from the email.'; return; }
   const b=$('#li-verify'); busy(b,true); verifying=true;
   try{ const r = await api('verifyPin',{email:pinEmail,pin,remember:$('#li-remember').checked,device:navigator.userAgent});
-       store.set(r.token, r.remember); await boot(); }
+       store.set(r.token, r.remember); S.justSignedIn=true; await boot(); }
   catch(e){ $('#pin-err').textContent=e.message; } finally{ busy(b,false); verifying=false; }
 }
 $('#li-send').onclick=sendPin;
@@ -571,6 +594,19 @@ async function setupGoogleButton(){
 $('#btn-logout').onclick=()=>{ api('logout').catch(()=>{}); store.clear(); S.user=null; S.entries=[]; S.users=[]; clearInterval(tick); $('#li-pin').value=''; showLogin(); };
 
 /* ================= boot ================= */
+/* ================= sign-in flourish ================= */
+function playIntro(force){
+  const box=$('#intro'); if(!box) return;
+  let seen=false; try{ seen=!!sessionStorage.getItem('rl-intro'); }catch(e){}
+  if((seen && !force) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try{ sessionStorage.setItem('rl-intro','1'); }catch(e){}
+  let gone=false; const end=()=>{ if(gone) return; gone=true; box.classList.add('out'); setTimeout(()=>{ box.hidden=true; box.classList.remove('out'); },260); };
+  const disc=box.querySelector('.intro-disc'); disc.style.animation='none'; void disc.offsetWidth; disc.style.animation='';
+  box.hidden=false;
+  disc.addEventListener('animationend',end,{once:true});
+  window.addEventListener('pointerdown',end,{once:true}); window.addEventListener('keydown',end,{once:true});
+  setTimeout(end,2300);
+}
 async function boot(){
   if(!inAppsScript && !window.RL_CONFIG.apiUrl){ showLogin(); $('#li-err').textContent='RL Time is not connected yet. Ask your administrator.'; $('#li-send').disabled=true; return; }
   if(!store.get()){ showLogin(); return; }
@@ -579,6 +615,7 @@ async function boot(){
     S.user=r.user; S.categories=r.categories; S.timer=r.timer; S.editDays=r.editWindowDays||7; S.allowCustom=!!r.allowCustom; S.myTasks=r.myTasks||[];
   }catch(e){ showLogin(); $('#li-err').textContent = e.message==='Please sign in again.'?'':e.message; return; }
   $('#view-login').classList.add('hidden'); $('#view-app').classList.remove('hidden');
+  playIntro(S.justSignedIn); S.justSignedIn=false;
   $('#who-name').textContent=S.user.name||S.user.email;
   $('#who-avatar').textContent=(S.user.name||S.user.email).split(/[\s@.]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
   const admin=S.user.role==='admin';
