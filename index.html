@@ -210,7 +210,7 @@
       <input id="li-pin" class="pin" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
       <div class="btns"><button class="btn big" id="li-verify">Sign in</button></div>
       <div class="btns"><button class="btn ghost small" id="li-back">Use a different email</button>
-        <button class="btn ghost small" id="li-resend">Send a new PIN</button></div>
+        <button class="btn ghost small" id="li-resend">Email my PIN again</button></div>
       <div class="err" id="pin-err"></div>
     </div>
   </div>
@@ -530,13 +530,15 @@ async function sendPin(){
        $('#login-email').classList.add('hidden'); $('#login-pin').classList.remove('hidden'); $('#li-pin').value=''; $('#li-pin').focus(); }
   catch(e){ $('#li-err').textContent=e.message; } finally{ busy(b,false); }
 }
+let verifying=false;
 async function verifyPin(){
+  if(verifying) return;            // auto-submit + tap (or iOS code autofill) must not send it twice
   const pin=$('#li-pin').value.replace(/\D/g,''); $('#pin-err').textContent='';
   if(pin.length!==6){ $('#pin-err').textContent='Enter the 6 digits from the email.'; return; }
-  const b=$('#li-verify'); busy(b,true);
+  const b=$('#li-verify'); busy(b,true); verifying=true;
   try{ const r = await api('verifyPin',{email:pinEmail,pin,remember:$('#li-remember').checked,device:navigator.userAgent});
        store.set(r.token, r.remember); await boot(); }
-  catch(e){ $('#pin-err').textContent=e.message; } finally{ busy(b,false); }
+  catch(e){ $('#pin-err').textContent=e.message; } finally{ busy(b,false); verifying=false; }
 }
 $('#li-send').onclick=sendPin;
 $('#li-email').addEventListener('keydown',e=>{ if(e.key==='Enter') sendPin(); });
