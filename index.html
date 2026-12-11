@@ -1006,8 +1006,8 @@ async function teamAct(act,email,btn){
 }
 $('#inv-send').onclick=async()=>{
   $('#inv-err').textContent=''; const b=$('#inv-send'); busy(b,true);
-  try{ await api('inviteUser',{name:$('#inv-name').value,email:$('#inv-email').value,role:$('#inv-role').value});
-       $('#inv-name').value=''; $('#inv-email').value=''; toast('Invite sent'); loadUsers(); }
+  try{ const r=await api('inviteUser',{name:$('#inv-name').value,email:$('#inv-email').value,role:$('#inv-role').value});
+       $('#inv-name').value=''; $('#inv-email').value=''; if(r.warning) $('#inv-err').textContent=r.warning; else toast('Invite sent'); loadUsers(); }
   catch(e){ $('#inv-err').textContent=e.message; } finally{ busy(b,false); }
 };
 
