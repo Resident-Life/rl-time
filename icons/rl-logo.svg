@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="281 87 990 990">
+  <!-- Resident Life logo, redrawn as a vector from the supplied artwork -->
+  <rect x="281" y="87" width="990" height="990" rx="200" fill="#f7f7f7"/>
+  <g fill="#e63d38">
+    <circle cx="776" cy="582" r="404" fill="none" stroke="#e63d38" stroke-width="21"/>
+    <path fill-rule="evenodd" d="M486 374H700Q776 374 776 450V575H682L792 760H695L598 590H572V760H486Z M572 437H672Q690 437 690 455V525H572Z"/>
+    <path d="M851 374H938V701H1091V760H851Z"/>
+  </g>
+  <rect x="281" y="518" width="990" height="100" fill="#f7f7f7"/>
+  <text x="376" y="598" textLength="784" lengthAdjust="spacing" fill="#e63d38"
+        font-family="'Helvetica Neue',Helvetica,Arial,'Liberation Sans',sans-serif" font-size="57" font-weight="700">RESIDENT LIFE</text>
+</svg>

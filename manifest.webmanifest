@@ -1,0 +1,14 @@
+{
+  "name": "Resident Life Time Clock",
+  "short_name": "RL Time",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0f2445",
+  "icons": [
+    { "src": "icons/rl-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/rl-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/rl-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

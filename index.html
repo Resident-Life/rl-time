@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RL Time</title>
+<meta name="theme-color" content="#0f2445">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RL Time">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/rl-logo.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/rl-icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+  /* ---- Settings: only needed when this page is hosted outside Apps Script (home-screen app). ----
+     apiUrl: the Apps Script web-app URL ending in /exec.                                         */
+  window.RL_CONFIG = { apiUrl: '' };
+</script>
+<script src="config.js" onerror="void 0"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brand:#1b365d; --brand-2:#0f2445; --accent:#e63d38; --bg:#f3f5f8; --card:#fff;
+    --text:#1b2430; --muted:#5d6b7c; --line:#dde3ea; --danger:#b3261e; --ok:#1e7b46;
+    --radius:12px; --shadow:0 1px 2px rgba(15,36,69,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:15.5px/1.5 Poppins,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .hidden{display:none!important}
+  header.top{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#1b365d,#0f2445);color:#fff;
+    padding:calc(env(safe-area-inset-top) + 14px) max(16px,calc((100vw - 1040px)/2 + 14px)) 14px;display:flex;align-items:center;gap:14px;
+    box-shadow:0 2px 10px rgba(15,36,69,.25)}
+  header.top .mark{width:56px;height:56px;flex:none;border-radius:13px;box-shadow:0 0 0 2px rgba(255,255,255,.95)}
+  header.top .brand{flex:1;min-width:0;line-height:1.15}
+  header.top .brand b{display:block;font-size:20px;font-weight:600;letter-spacing:.1px;white-space:nowrap}
+  header.top .brand span{display:block;font-size:14px;color:#b9c7dc;white-space:nowrap}
+  header.top .who{display:flex;align-items:center;gap:8px;font-size:13px;color:#dbe4f0;white-space:nowrap}
+  header.top .avatar{width:36px;height:36px;border-radius:50%;background:#2e5288;color:#fff;display:grid;place-items:center;font-weight:600;font-size:13px}
+  @media (max-width:520px){ header.top .who-name{display:none} }
+  header.top .icon-btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:#fff;
+    border-radius:9px;padding:9px 12px;font-size:14px;font-weight:500;cursor:pointer;min-height:40px}
+  header.top .icon-btn:hover{background:rgba(255,255,255,.16)}
+  header.top .icon-btn svg{width:18px;height:18px}
+  @media (max-width:430px){ header.top .icon-btn .lbl{display:none} }
+  main{max-width:1040px;margin:0 auto;padding:16px 14px calc(90px + env(safe-area-inset-bottom))}
+  .card{background:var(--card);border:1px solid #e3e8ef;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:14px}
+  .card h2{font-size:16.5px;font-weight:600;margin:0 0 12px;color:var(--brand-2)}
+  .card h3{font-size:15px;margin:16px 0 8px}
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+  input[type=text],input[type=email],input[type=number],input[type=date],input[type=time],select,textarea{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:44px}
+  textarea{min-height:70px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-2);outline-offset:0;border-color:transparent}
+  .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;
+    padding:11px 16px;min-height:44px;font-weight:600;cursor:pointer;background:var(--brand);color:#fff}
+  .btn.secondary{background:#e7edf5;color:var(--brand)}
+  .btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--line)}
+  .btn.danger{background:var(--danger)}
+  .btn.big{width:100%;font-size:18px;min-height:56px}
+  .btn.small{min-height:34px;padding:6px 10px;font-size:14px}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .muted{color:var(--muted);font-size:14px}
+  .err{color:var(--danger);font-size:14px;margin-top:8px;min-height:1em}
+  .timer{font-variant-numeric:tabular-nums;font-size:46px;font-weight:700;text-align:center;
+    color:var(--text);letter-spacing:1px;margin:4px 0}
+  .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#eef0f3;color:#38414d;font-weight:600}
+  .pill.gold{background:#f6edd5;color:#7a5d12}.pill.red{background:#fbe4e2;color:var(--danger)}
+  .list{list-style:none;margin:0;padding:0}
+  .list li{display:flex;gap:10px;align-items:flex-start;padding:11px 2px;border-top:1px solid var(--line)}
+  .list li:first-child{border-top:0}
+  .list .main{flex:1;min-width:0}
+  .list .t{font-weight:600}
+  .list .s{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+  .list .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .list li.click{cursor:pointer}
+  .day{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;
+    margin:16px 0 2px;display:flex;justify-content:space-between}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 4px}
+  .stat{background:#f2f5f9;border-radius:10px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:22px;color:var(--text)}
+  .stat span{font-size:12px;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:14px;cursor:pointer}
+  .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .thumb{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;background:#e8edf3}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;
+    background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:22px;padding:0;cursor:pointer}
+  .photo-btn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--brand);font-weight:600;font-size:14px;
+    border:1px dashed #b8c4d2;border-radius:10px;padding:10px 12px;margin-top:6px}
+  .photo-btn input{display:none}
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#fff;border-top:1px solid var(--line);
+    display:flex;padding-bottom:env(safe-area-inset-bottom)}
+  nav.tabs button{flex:1;border:0;background:none;padding:10px 4px 9px;font-size:12px;color:var(--muted);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600}
+  nav.tabs button svg{width:24px;height:24px}
+  nav.tabs button.on{color:var(--brand)}
+  #view-login{min-height:100vh;background:linear-gradient(180deg,#1b365d 0,#0f2445 300px,var(--bg) 300px)}
+  .login{max-width:420px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 48px) 16px 40px;text-align:center}
+  .login .mark{width:96px;height:96px;margin:0 auto 12px;display:block;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  .login h1{font-size:23px;font-weight:600;margin:6px 0 2px;color:#fff}
+  .login > .muted{color:#c9d5e6}
+  .login .card{text-align:left;margin-top:18px}
+  .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);font-weight:500;margin:12px 0 0}
+  .check input{width:20px;height:20px}
+  .pin{font-size:28px;letter-spacing:10px;text-align:center;font-variant-numeric:tabular-nums}
+  .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:16px 0}
+  .or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+  dialog{border:0;border-radius:var(--radius);padding:0;width:min(560px,94vw);max-height:90vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  dialog::backdrop{background:rgba(16,24,40,.45)}
+  dialog .card{margin:0;box-shadow:none}
+  .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    background:#1b2430;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw}
+  table.mini{width:100%;border-collapse:collapse;font-size:14px}
+  table.mini td,table.mini th{padding:7px 4px;border-top:1px solid var(--line);text-align:left}
+  table.mini th{font-size:12px;color:var(--muted);border-top:0}
+  table.mini td.n{text-align:right;font-variant-numeric:tabular-nums}
+  #print-area{display:none}
+  .a2hs{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:15;background:#fff;border:1px solid #dfe5ee;
+    border-radius:16px;box-shadow:0 12px 40px rgba(15,36,69,.25);padding:16px;max-width:460px;margin:0 auto}
+  .a2hs .top{display:flex;gap:12px;align-items:center}
+  .a2hs .top svg{width:52px;height:52px;border-radius:12px;flex:none;box-shadow:0 0 0 1px #e3e8ef}
+  .a2hs h3{margin:0;font-size:16px;color:var(--brand-2)}
+  .a2hs ol{margin:10px 0 0;padding-left:20px;font-size:14.5px}.a2hs ol li{margin:4px 0}
+  .a2hs .ios-share{display:inline-block;width:18px;height:18px;vertical-align:-3px;color:#0a7aff}
+  @media (min-width:760px){ .a2hs{bottom:20px} }
+  .watermark{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:4;opacity:.08}
+  .watermark svg{width:min(78vw,78vh,620px);height:auto;margin-top:8vh}
+  @media print{ .watermark{display:none} }
+  .edit-ic{flex:none;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--brand);display:grid;place-items:center;cursor:pointer}
+  .edit-ic svg{width:16px;height:16px}
+  .cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .cal-head h2{flex:1;margin:0;text-align:center}
+  .cal-nav{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--brand);font-size:20px;cursor:pointer}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .cal-dow{font-size:11.5px;font-weight:600;color:var(--muted);text-align:center;padding:4px 0}
+  .cal-cell{border:1px solid var(--line);background:#fff;border-radius:9px;min-height:58px;padding:5px 4px;text-align:left;cursor:pointer;
+    display:flex;flex-direction:column;justify-content:space-between;font:inherit}
+  .cal-cell .d{font-size:13px;font-weight:600}
+  .cal-cell .h{font-size:11.5px;font-weight:600;color:var(--brand);background:#e7edf5;border-radius:6px;padding:1px 4px;align-self:flex-start;white-space:nowrap}
+  .cal-cell.out{opacity:.35}
+  .cal-cell.today{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+  .cal-cell.sel{background:var(--brand);border-color:var(--brand);color:#fff}
+  .cal-cell.sel .h{background:rgba(255,255,255,.2);color:#fff}
+  @media (min-width:860px){ #tab-cal{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+    #tab-cal.hidden{display:none!important} #tab-cal .card{margin:0} .cal-cell{min-height:76px} }
+  @media (min-width:760px){ nav.tabs{position:static;max-width:1040px;margin:0 auto;background:transparent;border:0;justify-content:flex-start;gap:6px;padding:12px 14px 0}
+    nav.tabs button{flex:none;flex-direction:row;font-size:14px;padding:8px 14px;border-radius:99px;background:#fff;box-shadow:var(--shadow)}
+    nav.tabs button.on{background:var(--brand);color:#fff} nav.tabs button svg{width:18px;height:18px}
+    main{padding-bottom:40px} .toast{bottom:24px} }
+  @media print{
+    body{background:#fff} body>*:not(#print-area){display:none!important}
+    #print-area{display:block;font-size:12px;color:#000}
+    #print-area h1{font-size:18px;margin:0}
+    #print-area table{width:100%;border-collapse:collapse;margin-top:10px}
+    #print-area th,#print-area td{border-bottom:1px solid #ccc;padding:5px 4px;text-align:left;vertical-align:top}
+    #print-area td.n,#print-area th.n{text-align:right}
+  }
+</style>
+</head>
+<body>
+
+<!-- RL monogram, reused in the header and login screen -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="rl-mark" viewBox="281 87 990 990">
+  <!-- Resident Life logo, redrawn as a vector from the supplied artwork -->
+  <rect x="281" y="87" width="990" height="990" rx="200" fill="#f7f7f7"/>
+  <g fill="#e63d38">
+    <circle cx="776" cy="582" r="404" fill="none" stroke="#e63d38" stroke-width="21"/>
+    <path fill-rule="evenodd" d="M486 374H700Q776 374 776 450V575H682L792 760H695L598 590H572V760H486Z M572 437H672Q690 437 690 455V525H572Z"/>
+    <path d="M851 374H938V701H1091V760H851Z"/>
+  </g>
+  <rect x="281" y="518" width="990" height="100" fill="#f7f7f7"/>
+  <text x="376" y="598" textLength="784" lengthAdjust="spacing" fill="#e63d38"
+        font-family="'Helvetica Neue',Helvetica,Arial,'Liberation Sans',sans-serif" font-size="57" font-weight="700">RESIDENT LIFE</text>
+</symbol>
+</svg>
+
+<!-- ============ LOGIN ============ -->
+<section id="view-login" class="hidden">
+  <div class="login">
+    <svg class="mark"><use href="#rl-mark"/></svg>
+    <h1>Resident Life Time Clock</h1>
+    <div class="muted">Invite-only. Sign in with the email address you were invited with.</div>
+
+    <div class="card" id="login-email">
+      <div id="gsi-wrap" class="hidden">
+        <div id="gsi-btn" style="display:flex;justify-content:center"></div>
+        <div class="or">or use your email</div>
+      </div>
+      <label for="li-email">Email (Gmail or work address)</label>
+      <input id="li-email" type="email" autocomplete="email" inputmode="email" placeholder="you@gmail.com">
+      <label class="check"><input type="checkbox" id="li-remember" checked> Remember this device</label>
+      <div class="btns"><button class="btn big" id="li-send">Email me a sign-in PIN</button></div>
+      <div class="err" id="li-err"></div>
+    </div>
+
+    <div class="card hidden" id="login-pin">
+      <div class="muted" id="pin-msg"></div>
+      <label for="li-pin">6-digit PIN</label>
+      <input id="li-pin" class="pin" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+      <div class="btns"><button class="btn big" id="li-verify">Sign in</button></div>
+      <div class="btns"><button class="btn ghost small" id="li-back">Use a different email</button>
+        <button class="btn ghost small" id="li-resend">Send a new PIN</button></div>
+      <div class="err" id="pin-err"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<section id="view-app" class="hidden">
+<!-- Faint gray RL watermark behind the app screens -->
+<div class="watermark" aria-hidden="true">
+  <svg viewBox="281 87 990 990">
+    <defs><mask id="wm-band"><rect x="281" y="87" width="990" height="990" fill="#fff"/><rect x="281" y="518" width="990" height="100" fill="#000"/></mask></defs>
+    <g fill="#6b7686" mask="url(#wm-band)">
+      <circle cx="776" cy="582" r="404" fill="none" stroke="#6b7686" stroke-width="21"/>
+      <path fill-rule="evenodd" d="M486 374H700Q776 374 776 450V575H682L792 760H695L598 590H572V760H486Z M572 437H672Q690 437 690 455V525H572Z"/>
+      <path d="M851 374H938V701H1091V760H851Z"/>
+    </g>
+    <text x="376" y="598" textLength="784" lengthAdjust="spacing" fill="#6b7686" font-family="Poppins,Helvetica,Arial,sans-serif" font-size="57" font-weight="700">RESIDENT LIFE</text>
+  </svg>
+</div>
+  <header class="top">
+    <svg class="mark"><use href="#rl-mark"/></svg>
+    <div class="brand"><b>Resident Life</b><span>Time Clock</span></div>
+    <div class="who"><span class="who-name" id="who-name"></span><span class="avatar" id="who-avatar"></span></div>
+    <button id="btn-settings" class="icon-btn hidden" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">Settings</span></button>
+    <button id="btn-logout" class="icon-btn" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="lbl">Sign out</span></button>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="clock" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Clock</button>
+    <button data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add time</button>
+    <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+    <button data-tab="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg><span id="tab-report-label">My time</span></button>
+  </nav>
+
+  <main>
+    <!-- CLOCK -->
+    <div id="tab-clock">
+      <div class="card" id="timer-idle">
+        <h2>Start a task</h2>
+        <label for="t-cat">What are you working on?</label>
+        <select id="t-cat"></select>
+        <label for="t-notes">Notes (optional)</label>
+        <input id="t-notes" type="text" placeholder="e.g. Coffee with Jake, planning retreat">
+        <label for="t-people">Number of people (optional)</label>
+        <input id="t-people" type="number" inputmode="numeric" min="0" placeholder="0">
+        <div class="btns"><button class="btn big" id="t-start">▶ Start timer</button></div>
+      </div>
+
+      <div class="card hidden" id="timer-running">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h2 style="margin:0">On the clock</h2><span class="pill gold" id="r-since"></span>
+        </div>
+        <div class="timer" id="r-elapsed">0:00:00</div>
+        <label for="r-cat">Task</label>
+        <select id="r-cat"></select>
+        <label for="r-notes">Notes</label>
+        <input id="r-notes" type="text">
+        <label for="r-people">Number of people (optional)</label>
+        <input id="r-people" type="number" inputmode="numeric" min="0" placeholder="0">
+        <label>Photos (optional)</label>
+        <label class="photo-btn">📷 Add photo<input type="file" accept="image/*" multiple data-target="r"></label>
+        <div class="thumbs" id="r-thumbs"></div>
+        <div class="btns">
+          <button class="btn big" id="r-stop">■ Stop &amp; save</button>
+        </div>
+        <div class="btns"><button class="btn ghost small" id="r-cancel">Discard this timer</button></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <h2>Today</h2><b id="today-total"></b>
+        </div>
+        <ul class="list" id="today-list"></ul>
+      </div>
+    </div>
+
+    <!-- ADD TIME -->
+    <div id="tab-add" class="hidden">
+      <div class="card">
+        <h2>Add time manually</h2>
+        <div class="muted" style="margin-top:-6px">For time you didn't run the timer for.</div>
+        <div class="row">
+          <div><label for="m-date">Date</label><input id="m-date" type="date"></div>
+          <div><label for="m-cat">Task</label><select id="m-cat"></select></div>
+        </div>
+        <div class="row">
+          <div><label for="m-h">Hours</label><input id="m-h" type="number" inputmode="numeric" min="0" max="24" placeholder="0"></div>
+          <div><label for="m-m">Minutes</label><input id="m-m" type="number" inputmode="numeric" min="0" max="59" step="5" placeholder="0"></div>
+          <div><label for="m-people">No. of people</label><input id="m-people" type="number" inputmode="numeric" min="0" placeholder="—"></div>
+        </div>
+        <label for="m-notes">Notes</label>
+        <textarea id="m-notes" placeholder="What did you do?"></textarea>
+        <label class="photo-btn">📷 Add photo<input type="file" accept="image/*" multiple data-target="m"></label>
+        <div class="thumbs" id="m-thumbs"></div>
+        <div class="btns"><button class="btn" id="m-save">Save entry</button></div>
+        <div class="err" id="m-err"></div>
+      </div>
+
+    </div>
+
+    <!-- CALENDAR -->
+    <div id="tab-cal" class="hidden">
+      <div class="card">
+        <div class="cal-head">
+          <button class="cal-nav" id="cal-prev" aria-label="Previous month">‹</button>
+          <h2 id="cal-title"></h2>
+          <button class="cal-nav" id="cal-next" aria-label="Next month">›</button>
+        </div>
+        <div class="row" style="margin-bottom:10px;align-items:end">
+          <div id="cal-person-wrap" class="hidden"><select id="cal-person"></select></div>
+          <div style="flex:none"><button class="btn ghost small" id="cal-today">Today</button></div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="muted" style="margin-top:10px;font-size:13px">Month total: <b id="cal-total">0h</b></div>
+      </div>
+      <div class="card" id="cal-day">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+          <h2 id="cal-day-title" style="margin:0"></h2><b id="cal-day-total"></b>
+        </div>
+        <ul class="list" id="cal-day-list" style="margin-top:8px"></ul>
+        <div class="btns"><button class="btn secondary" id="cal-add">+ Add time on this day</button></div>
+      </div>
+    </div>
+
+    <!-- REPORT -->
+    <div id="tab-report" class="hidden">
+      <div class="card">
+        <h2 id="rep-title">My time report</h2>
+        <div class="chips" id="rep-presets">
+          <button class="chip" data-p="week">This week</button>
+          <button class="chip" data-p="lastweek">Last week</button>
+          <button class="chip on" data-p="month">This month</button>
+          <button class="chip" data-p="lastmonth">Last month</button>
+          <button class="chip" data-p="year">This year</button>
+        </div>
+        <div class="row">
+          <div><label for="rep-from">From</label><input id="rep-from" type="date"></div>
+          <div><label for="rep-to">To</label><input id="rep-to" type="date"></div>
+        </div>
+        <div id="rep-person-wrap" class="hidden">
+          <label for="rep-person">Person</label>
+          <select id="rep-person"></select>
+        </div>
+        <div class="btns">
+          <button class="btn secondary" id="rep-pdf">Download PDF</button>
+          <button class="btn secondary" id="rep-print">Print</button>
+          <button class="btn secondary" id="rep-xlsx">Download Excel</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="stats">
+          <div class="stat"><b id="st-hours">0</b><span>hours</span></div>
+          <div class="stat"><b id="st-entries">0</b><span>entries</span></div>
+          <div class="stat"><b id="st-people">0</b><span>number of people</span></div>
+        </div>
+        <h3>By task</h3>
+        <table class="mini" id="rep-bycat"></table>
+        <div id="rep-byperson-wrap" class="hidden"><h3>By person</h3><table class="mini" id="rep-byperson"></table></div>
+        <h3>Entries</h3>
+        <div id="rep-list"></div>
+      </div>
+    </div>
+
+    <!-- TEAM (admin) -->
+    <div id="tab-team" class="hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 2px 12px"><h2 style="margin:0;font-size:20px">Settings</h2><button class="btn ghost small" id="settings-close">Done</button></div>
+      <div class="card">
+        <h2>Users: invite someone</h2>
+        <div class="row">
+          <div><label for="inv-name">Name</label><input id="inv-name" type="text" placeholder="First Last"></div>
+          <div><label for="inv-email">Email</label><input id="inv-email" type="email" placeholder="name@gmail.com"></div>
+        </div>
+        <label for="inv-role">Role</label>
+        <select id="inv-role"><option value="staff">Team member (sees own time)</option><option value="admin">Administrator (sees everyone)</option></select>
+        <div class="btns"><button class="btn" id="inv-send">Send invite</button></div>
+        <div class="err" id="inv-err"></div>
+      </div>
+      <div class="card">
+        <h2>Users</h2>
+        <ul class="list" id="team-list"></ul>
+      </div>
+      <div class="card">
+        <h2>Task list</h2>
+        <div class="muted">These show up in everyone's “What are you working on?” menu. Drag order with the arrows.</div>
+        <ul class="list" id="cat-list" style="margin-top:8px"></ul>
+        <label class="check" style="margin:14px 0 6px"><input type="checkbox" id="allow-custom"> Allow users to create their own tasks</label>
+        <div class="muted" style="font-size:13px">When on, everyone's task menu starts with “+ Add new task”, and tasks they've used before show under “My past tasks”.</div>
+        <div class="row" style="margin-top:8px"><input id="cat-new" type="text" placeholder="Add a task type"><button class="btn secondary" id="cat-add" style="flex:none">Add</button></div>
+        <div class="btns"><button class="btn" id="cat-save">Save task list</button></div>
+      </div>
+      <div class="card">
+        <h2>Data</h2>
+        <div class="muted">Everything is stored in a Google Sheet in your Drive. Photos are in a Drive folder next to it.</div>
+        <div class="btns"><button class="btn ghost" id="open-sheet">Open the data sheet</button></div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- Edit entry dialog -->
+<dialog id="dlg-edit">
+  <div class="card">
+    <h2>Edit entry</h2>
+    <div class="muted" id="e-who"></div>
+    <div class="row">
+      <div><label for="e-date">Date</label><input id="e-date" type="date"></div>
+      <div><label for="e-cat">Task</label><select id="e-cat"></select></div>
+    </div>
+    <div class="row">
+      <div><label for="e-h">Hours</label><input id="e-h" type="number" inputmode="numeric" min="0" max="24"></div>
+      <div><label for="e-m">Minutes</label><input id="e-m" type="number" inputmode="numeric" min="0" max="59"></div>
+      <div><label for="e-people">No. of people</label><input id="e-people" type="number" inputmode="numeric" min="0"></div>
+    </div>
+    <label for="e-notes">Notes</label>
+    <textarea id="e-notes"></textarea>
+    <label>Photos</label>
+    <div class="thumbs" id="e-thumbs"></div>
+    <label class="photo-btn">📷 Add photo<input type="file" accept="image/*" multiple data-target="e"></label>
+    <div class="muted hidden" id="e-lock" style="margin-top:10px">🔒 This entry is more than 7 days old, so it's locked. Ask your administrator if it needs a change.</div>
+    <div class="err" id="e-err"></div>
+    <div class="btns" style="justify-content:space-between">
+      <button class="btn danger small" id="e-del">Delete</button>
+      <span style="display:flex;gap:8px"><button class="btn ghost" id="e-cancel">Cancel</button><button class="btn" id="e-save">Save</button></span>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-confirm"><div class="card">
+  <h2 id="cf-title">Are you sure?</h2><p id="cf-msg" class="muted" style="margin:0"></p>
+  <div class="btns" style="justify-content:flex-end"><button class="btn ghost" id="cf-no">Cancel</button><button class="btn danger" id="cf-yes">Yes, delete</button></div>
+</div></dialog>
+<dialog id="dlg-photo"><img id="photo-big" style="max-width:94vw;max-height:86vh;display:block" alt=""></dialog>
+
+<div class="a2hs hidden" id="a2hs" role="dialog" aria-label="Add RL Time to your home screen">
+  <div class="top"><svg><use href="#rl-mark"/></svg>
+    <div><h3>Add RL Time to your home screen</h3><div class="muted">Open it like an app, and you'll stay signed in.</div></div></div>
+  <ol id="a2hs-ios" class="hidden">
+    <li>Tap the <b>Share</b> button <svg class="ios-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> at the bottom of Safari.</li>
+    <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+    <li>Tap <b>Add</b>. Look for <b>RL Time</b> on your home screen.</li>
+  </ol>
+  <ol id="a2hs-android" class="hidden">
+    <li>Tap the <b>⋮</b> menu at the top right of Chrome.</li>
+    <li>Tap <b>Add to Home screen</b> (or <b>Install app</b>).</li>
+    <li>Tap <b>Add</b>. Look for <b>RL Time</b> on your home screen.</li>
+  </ol>
+  <div class="btns" style="margin-top:12px">
+    <button class="btn hidden" id="a2hs-install">Install RL Time</button>
+    <button class="btn ghost small" id="a2hs-later">Not now</button>
+    <button class="btn ghost small" id="a2hs-done">I've added it</button>
+  </div>
+</div>
+<div id="print-area"></div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const pad = n => String(n).padStart(2,'0');
+const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today = () => iso(new Date());
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDur = m => { m=Math.round(m||0); const h=Math.floor(m/60), r=m%60; return h? (r? h+'h '+r+'m' : h+'h') : r+'m'; };
+const hrs = m => (Math.round((m||0)/60*100)/100);
+const fmtDate = s => { const [y,mo,d]=s.split('-').map(Number); return new Date(y,mo-1,d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'}); };
+const fmtTime = s => s ? new Date(s).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : '';
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.add('hidden'),2800); }
+function busy(btn, on){ if(!btn) return; btn.disabled=on; if(on){btn.dataset.l=btn.innerHTML; btn.innerHTML='…';} else if(btn.dataset.l){btn.innerHTML=btn.dataset.l;} }
+function loadScript(src){ return new Promise((res,rej)=>{ if(document.querySelector('script[src="'+src+'"]')) return res(); const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('Could not load '+src)); document.head.appendChild(s); }); }
+
+/* ================= API ================= */
+const inAppsScript = typeof google !== 'undefined' && google.script && google.script.run;
+const store = {
+  get(){ return localStorage.getItem('rl_token') || sessionStorage.getItem('rl_token'); },
+  set(t, remember){ this.clear(); try{ (remember?localStorage:sessionStorage).setItem('rl_token', t); }catch(e){} },
+  clear(){ try{ localStorage.removeItem('rl_token'); sessionStorage.removeItem('rl_token'); }catch(e){} }
+};
+function api(action, data){
+  const req = { action, data: data||{}, token: store.get() };
+  const p = inAppsScript
+    ? new Promise((res,rej)=> google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(req))
+    : fetch(window.RL_CONFIG.apiUrl, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(req) }).then(r=>r.json());
+  return p.then(r => {
+    if (!r || !r.ok) {
+      if (r && r.auth) { store.clear(); showLogin(); }
+      throw new Error((r && r.error) || 'Something went wrong.');
+    }
+    return r;
+  });
+}
+
+/* ================= confirm ================= */
+function ask(title, msg, yes){
+  return new Promise(res=>{
+    const d=$('#dlg-confirm'); $('#cf-title').textContent=title; $('#cf-msg').textContent=msg||''; $('#cf-yes').textContent=yes||'Yes';
+    const done=v=>{ d.close(); res(v); };
+    $('#cf-yes').onclick=()=>done(true); $('#cf-no').onclick=()=>done(false); d.oncancel=e=>{ e.preventDefault(); done(false); };
+    d.showModal();
+  });
+}
+
+/* ================= state ================= */
+const S = { user:null, categories:[], timer:null, entries:[], users:[], cfg:{}, photos:{r:[],m:[],e:[]}, editing:null, removePhotos:[] };
+
+/* ================= login ================= */
+function showLogin(){ $('#view-app').classList.add('hidden'); $('#view-login').classList.remove('hidden'); $('#login-email').classList.remove('hidden'); $('#login-pin').classList.add('hidden'); }
+let pinEmail = '';
+async function sendPin(){
+  const email = $('#li-email').value.trim(); $('#li-err').textContent='';
+  if(!email){ $('#li-err').textContent='Enter your email.'; return; }
+  const b=$('#li-send'); busy(b,true);
+  try{ const r = await api('requestPin',{email}); pinEmail=email; $('#pin-msg').textContent=r.message+' Check your inbox (and spam).';
+       $('#login-email').classList.add('hidden'); $('#login-pin').classList.remove('hidden'); $('#li-pin').value=''; $('#li-pin').focus(); }
+  catch(e){ $('#li-err').textContent=e.message; } finally{ busy(b,false); }
+}
+async function verifyPin(){
+  const pin=$('#li-pin').value.replace(/\D/g,''); $('#pin-err').textContent='';
+  if(pin.length!==6){ $('#pin-err').textContent='Enter the 6 digits from the email.'; return; }
+  const b=$('#li-verify'); busy(b,true);
+  try{ const r = await api('verifyPin',{email:pinEmail,pin,remember:$('#li-remember').checked,device:navigator.userAgent});
+       store.set(r.token, r.remember); await boot(); }
+  catch(e){ $('#pin-err').textContent=e.message; } finally{ busy(b,false); }
+}
+$('#li-send').onclick=sendPin;
+$('#li-email').addEventListener('keydown',e=>{ if(e.key==='Enter') sendPin(); });
+$('#li-verify').onclick=verifyPin;
+$('#li-pin').addEventListener('input',e=>{ if(e.target.value.replace(/\D/g,'').length===6) verifyPin(); });
+$('#li-back').onclick=()=>{ $('#login-pin').classList.add('hidden'); $('#login-email').classList.remove('hidden'); };
+$('#li-resend').onclick=()=>{ $('#li-email').value=pinEmail; sendPin(); };
+
+async function setupGoogleButton(){
+  if(!S.cfg.googleClientId || inAppsScript) return;
+  try{
+    await loadScript('https://accounts.google.com/gsi/client');
+    google.accounts.id.initialize({ client_id:S.cfg.googleClientId, callback: async (resp)=>{
+      $('#li-err').textContent='';
+      try{
+        const r = await api('googleSignIn',{credential:resp.credential, remember:$('#li-remember').checked, device:navigator.userAgent});
+        if(r.needsPin){ pinEmail=r.email; $('#pin-msg').textContent='First time here: we emailed a 6-digit PIN to '+r.email+' to confirm it\'s you.';
+          $('#login-email').classList.add('hidden'); $('#login-pin').classList.remove('hidden'); return; }
+        store.set(r.token, r.remember); await boot();
+      }catch(e){ $('#li-err').textContent=e.message; }
+    }});
+    google.accounts.id.renderButton($('#gsi-btn'),{theme:'outline',size:'large',text:'continue_with',shape:'pill',width:300});
+    $('#gsi-wrap').classList.remove('hidden');
+  }catch(e){ /* Google button optional */ }
+}
+
+$('#btn-logout').onclick=()=>{ api('logout').catch(()=>{}); store.clear(); S.user=null; S.entries=[]; S.users=[]; clearInterval(tick); $('#li-pin').value=''; showLogin(); };
+
+/* ================= boot ================= */
+async function boot(){
+  if(!inAppsScript && !window.RL_CONFIG.apiUrl){ showLogin(); $('#li-err').textContent='RL Time is not connected yet. Ask your administrator.'; $('#li-send').disabled=true; return; }
+  if(!store.get()){ showLogin(); return; }
+  try{
+    const r = await api('bootstrap');
+    S.user=r.user; S.categories=r.categories; S.timer=r.timer; S.editDays=r.editWindowDays||7; S.allowCustom=!!r.allowCustom; S.myTasks=r.myTasks||[];
+  }catch(e){ showLogin(); $('#li-err').textContent = e.message==='Please sign in again.'?'':e.message; return; }
+  $('#view-login').classList.add('hidden'); $('#view-app').classList.remove('hidden');
+  $('#who-name').textContent=S.user.name||S.user.email;
+  $('#who-avatar').textContent=(S.user.name||S.user.email).split(/[\s@.]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+  const admin=S.user.role==='admin';
+  $('#btn-settings').classList.toggle('hidden',!admin);
+  $('#rep-person-wrap').classList.toggle('hidden',!admin);
+  $('#cal-person-wrap').classList.toggle('hidden',!admin);
+  S.calMonth=null; S.calSel=null;
+  $('#tab-report-label').textContent= admin? 'Reports':'My time';
+  $('#rep-title').textContent= admin? 'Time report':'My time report';
+  S.entries=[]; $('#rep-person').value=''; showTab('clock');
+  fillCats();
+  $('#m-date').value=today(); $('#m-date').max=today();
+  if(!admin){ const c=new Date(); c.setDate(c.getDate()-S.editDays); $('#m-date').min=iso(c); }
+  renderTimer();
+  if(admin) loadUsers();
+  setPreset('month', true);
+  loadToday();
+  maybeShowA2HS();
+}
+
+/* Task menus: "+ Add new task" on top (when allowed), then Lori's list, then tasks this person used before. */
+const CAT_SELECTS=['#t-cat','#r-cat','#m-cat','#e-cat'];
+const canCustom=()=>S.allowCustom || (S.user && S.user.role==='admin');
+function allTasks(){ return S.categories.concat((S.myTasks||[]).filter(t=>!S.categories.includes(t))); }
+function fillCats(){
+  CAT_SELECTS.forEach(sel=>{
+    const el=$(sel), cur=el.value;
+    const mine=(S.myTasks||[]).filter(t=>!S.categories.includes(t));
+    el.innerHTML=(canCustom()?'<option value="__new__">+ Add new task…</option>':'')+
+      '<optgroup label="Task list">'+S.categories.map(c=>'<option>'+esc(c)+'</option>').join('')+'</optgroup>'+
+      (mine.length?'<optgroup label="My past tasks">'+mine.map(c=>'<option>'+esc(c)+'</option>').join('')+'</optgroup>':'');
+    if(cur && allTasks().includes(cur)) el.value=cur; else el.value=S.categories[0]||'';
+    newTaskBox(el).classList.add('hidden');
+  });
+}
+function newTaskBox(el){
+  let box=el.nextElementSibling;
+  if(!box || !box.classList.contains('newtask')){
+    box=document.createElement('input'); box.type='text'; box.className='newtask hidden'; box.maxLength=80;
+    box.placeholder='Type the new task name'; box.style.marginTop='8px'; el.after(box);
+  }
+  return box;
+}
+CAT_SELECTS.forEach(sel=>{ const el=$(sel); el.addEventListener('change',()=>{ const b=newTaskBox(el); b.classList.toggle('hidden',el.value!=='__new__'); if(el.value==='__new__') b.focus(); }); });
+function setCat(sel, v){ const el=$(sel); if(v && !allTasks().includes(v)){ const o=document.createElement('option'); o.textContent=v; el.appendChild(o); } el.value=v; newTaskBox(el).classList.add('hidden'); }
+function getCat(sel){
+  const el=$(sel);
+  if(el.value!=='__new__') return el.value;
+  const v=newTaskBox(el).value.trim();
+  if(!v) throw new Error('Type a name for the new task.');
+  return v;
+}
+function rememberTask(t){ if(t && !allTasks().includes(t)){ S.myTasks=(S.myTasks||[]).concat([t]).sort(); fillCats(); } }
+
+/* ================= tabs ================= */
+const panel = t => document.querySelector('main > #tab-'+t);
+function showTab(name){
+  $$('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===name));
+  ['clock','add','cal','report','team'].forEach(t=>panel(t).classList.toggle('hidden',t!==name));
+  S.tab=name;
+  if(name==='report') loadReport();
+  if(name==='cal') loadCal();
+  if(name==='add' && !$('#m-date').value) $('#m-date').value=today();
+  if(name==='team') { loadUsers(); loadCats(); }
+  window.scrollTo(0,0);
+}
+$$('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('#btn-settings').onclick=()=>showTab('team');
+$('#settings-close').onclick=()=>showTab('clock');
+
+/* ================= timer ================= */
+let tick=null;
+function renderTimer(){
+  const t=S.timer;
+  $('#timer-idle').classList.toggle('hidden',!!t);
+  $('#timer-running').classList.toggle('hidden',!t);
+  clearInterval(tick);
+  if(!t) return;
+  setCat('#r-cat', t.category); $('#r-notes').value=t.notes||''; $('#r-people').value=t.people==null?'':t.people;
+  $('#r-since').textContent='since '+fmtTime(t.startedAt);
+  const upd=()=>{ const s=Math.max(0,Math.floor((Date.now()-new Date(t.startedAt))/1000));
+    $('#r-elapsed').textContent=Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60); };
+  upd(); tick=setInterval(upd,1000);
+}
+$('#t-start').onclick=async()=>{
+  const b=$('#t-start'); busy(b,true);
+  try{ const r=await api('startTimer',{category:getCat('#t-cat'),notes:$('#t-notes').value,people:$('#t-people').value}); S.timer=r.timer; rememberTask(r.timer.category); $('#t-notes').value=''; $('#t-people').value=''; renderTimer(); toast('Timer started'); }
+  catch(e){ toast(e.message); } finally{ busy(b,false); }
+};
+$('#r-stop').onclick=async()=>{
+  const b=$('#r-stop'); busy(b,true);
+  try{
+    const r=await api('stopTimer',{date:iso(new Date(S.timer.startedAt)),category:getCat('#r-cat'),notes:$('#r-notes').value,people:$('#r-people').value,photos:S.photos.r});
+    rememberTask(r.entry.category); S.timer=null; S.photos.r=[]; renderThumbs('r'); $('#r-people').value=''; renderTimer();
+    toast('Saved '+fmtDur(r.entry.minutes)+' — '+r.entry.category); loadToday();
+  }catch(e){ toast(e.message); } finally{ busy(b,false); }
+};
+$('#r-cancel').onclick=async()=>{
+  if(!await ask('Discard this timer?','No time will be saved.','Yes, discard')) return;
+  try{ await api('cancelTimer'); S.timer=null; S.photos.r=[]; renderThumbs('r'); renderTimer(); }catch(e){ toast(e.message); }
+};
+
+/* ================= manual entry ================= */
+$('#m-save').onclick=async()=>{
+  $('#m-err').textContent='';
+  const minutes=(Number($('#m-h').value)||0)*60+(Number($('#m-m').value)||0);
+  if(!minutes){ $('#m-err').textContent='Enter how long it took.'; return; }
+  const b=$('#m-save'); busy(b,true);
+  try{
+    const r=await api('addEntry',{date:$('#m-date').value,category:getCat('#m-cat'),minutes,people:$('#m-people').value,notes:$('#m-notes').value,photos:S.photos.m});
+    rememberTask(r.entry.category); ['#m-h','#m-m','#m-people','#m-notes'].forEach(s=>$(s).value=''); S.photos.m=[]; renderThumbs('m');
+    toast('Entry saved'); loadToday(); if(S.calFromDay){ S.calFromDay=false; showTab('cal'); }
+  }catch(e){ $('#m-err').textContent=e.message; } finally{ busy(b,false); }
+};
+
+/* ================= photos ================= */
+function shrink(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(), url=URL.createObjectURL(file);
+    img.onload=()=>{ const max=1600, k=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+      res({name:file.name,dataUrl:c.toDataURL('image/jpeg',0.8)}); };
+    img.onerror=()=>rej(new Error('Could not read that photo.')); img.src=url;
+  });
+}
+$$('input[type=file][data-target]').forEach(inp=>inp.addEventListener('change',async e=>{
+  const k=inp.dataset.target;
+  for(const f of Array.from(inp.files||[])){ try{ S.photos[k].push(await shrink(f)); }catch(err){ toast(err.message); } }
+  inp.value=''; renderThumbs(k);
+}));
+function renderThumbs(k){
+  const box=$('#'+k+'-thumbs');
+  const existing = k==='e' && S.editing ? S.editing.photos.filter(id=>!S.removePhotos.includes(id)) : [];
+  box.innerHTML = existing.map(id=>'<div class="thumb" data-id="'+id+'"><img alt=""><button data-rm-id="'+id+'">×</button></div>').join('')
+    + S.photos[k].map((p,i)=>'<div class="thumb"><img src="'+p.dataUrl+'" alt=""><button data-rm="'+i+'">×</button></div>').join('');
+  box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ S.photos[k].splice(Number(b.dataset.rm),1); renderThumbs(k); });
+  box.querySelectorAll('[data-rm-id]').forEach(b=>{ if(k==='e'&&S.locked) b.remove(); else b.onclick=()=>{ S.removePhotos.push(b.dataset.rmId); renderThumbs(k); }; });
+  box.querySelectorAll('.thumb[data-id]').forEach(async t=>{ const img=t.querySelector('img'); img.src=await photoUrl(t.dataset.id); img.onclick=()=>bigPhoto(t.dataset.id); });
+}
+const photoCache={};
+async function photoUrl(id){ if(!photoCache[id]) photoCache[id]=api('photo',{id}).then(r=>r.dataUrl); return photoCache[id]; }
+async function bigPhoto(id){ $('#photo-big').src=await photoUrl(id); $('#dlg-photo').showModal(); }
+$('#dlg-photo').onclick=()=>$('#dlg-photo').close();
+
+/* ================= today ================= */
+async function loadToday(){
+  try{
+    const r=await api('entries',{from:today(),to:today(),email:S.user.email});
+    const list=r.entries, total=list.reduce((a,e)=>a+e.minutes,0);
+    $('#today-total').textContent=fmtDur(total);
+    $('#today-list').innerHTML = list.length? list.map(e=>entryLi(e)).join('') : '<li class="muted">Nothing logged yet today.</li>';
+    bindEntryClicks('#today-list', list);
+  }catch(e){ toast(e.message); }
+}
+function entryLi(e, showName){
+  const bits=[]; if(showName) bits.push(esc(e.name)); if(e.notes) bits.push(esc(e.notes));
+  if(e.people!=null) bits.push(e.people+' people'); if(e.photos.length) bits.push('📷 '+e.photos.length);
+  if(e.source==='timer' && e.start) bits.push(fmtTime(e.start)+'–'+fmtTime(e.end));
+  return '<li class="click" data-id="'+e.id+'"><div class="main"><div class="t">'+esc(e.category)+'</div><div class="s">'+bits.join(' · ')+'</div></div><div class="amt">'+fmtDur(e.minutes)+'</div>'+
+    '<button class="edit-ic" aria-label="Edit entry" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></li>';
+}
+function bindEntryClicks(sel, list){
+  $(sel).querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>openEdit(list.find(x=>x.id===li.dataset.id)));
+}
+
+/* ================= edit dialog ================= */
+function openEdit(e){
+  S.editing=e; S.photos.e=[]; S.removePhotos=[];
+  $('#e-who').textContent = e.email!==S.user.email ? (e.name+' · '+e.email) : '';
+  fillCats(); setCat('#e-cat', e.category);
+  $('#e-date').value=e.date; $('#e-h').value=Math.floor(e.minutes/60); $('#e-m').value=e.minutes%60;
+  $('#e-people').value=e.people==null?'':e.people; $('#e-notes').value=e.notes||''; $('#e-err').textContent='';
+  const cut=new Date(); cut.setDate(cut.getDate()-S.editDays);
+  const locked = S.user.role!=='admin' && e.date < iso(cut);
+  $$('#dlg-edit input, #dlg-edit select, #dlg-edit textarea').forEach(x=>x.disabled=locked);
+  $('#e-save').classList.toggle('hidden',locked); $('#e-del').classList.toggle('hidden',locked);
+  $('#e-lock').classList.toggle('hidden',!locked);
+  S.locked=locked; renderThumbs('e'); $('#dlg-edit').showModal();
+}
+$('#e-cancel').onclick=()=>$('#dlg-edit').close();
+$('#e-save').onclick=async()=>{
+  const minutes=(Number($('#e-h').value)||0)*60+(Number($('#e-m').value)||0);
+  const b=$('#e-save'); busy(b,true);
+  try{ await api('updateEntry',{id:S.editing.id,date:$('#e-date').value,category:getCat('#e-cat'),minutes,
+         people:$('#e-people').value,notes:$('#e-notes').value,photos:S.photos.e,removePhotos:S.removePhotos});
+       $('#dlg-edit').close(); toast('Saved'); refreshAfterEdit(); }
+  catch(e){ $('#e-err').textContent=e.message; } finally{ busy(b,false); }
+};
+$('#e-del').onclick=async()=>{
+  const ed=S.editing; if(!await ask('Delete this entry?', ed.category+' · '+fmtDate(ed.date)+' · '+fmtDur(ed.minutes)+'. This cannot be undone.','Yes, delete')) return;
+  try{ await api('deleteEntry',{id:S.editing.id}); $('#dlg-edit').close(); toast('Deleted'); refreshAfterEdit(); }catch(e){ $('#e-err').textContent=e.message; }
+};
+function refreshAfterEdit(){ loadToday(); if(S.tab==='report') loadReport(); if(S.tab==='cal') loadCal(); }
+
+/* ================= calendar ================= */
+S.calMonth=null; S.calSel=null; S.calEntries=[];
+function calPerson(){ return S.user.role==='admin' ? ($('#cal-person').value||S.user.email) : S.user.email; }
+async function loadCal(){
+  if(!S.calMonth){ const d=new Date(); S.calMonth=new Date(d.getFullYear(),d.getMonth(),1); }
+  if(!S.calSel) S.calSel=today();
+  const m=S.calMonth, first=new Date(m.getFullYear(),m.getMonth(),1), last=new Date(m.getFullYear(),m.getMonth()+1,0);
+  $('#cal-title').textContent=m.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  try{ const r=await api('entries',{from:iso(first),to:iso(last),email:calPerson()}); S.calEntries=r.entries; }catch(e){ toast(e.message); S.calEntries=[]; }
+  renderCal();
+}
+function renderCal(){
+  const m=S.calMonth, y=m.getFullYear(), mo=m.getMonth();
+  const byDay={}; S.calEntries.forEach(e=>byDay[e.date]=(byDay[e.date]||0)+e.minutes);
+  const start=new Date(y,mo,1); start.setDate(1-((start.getDay()+6)%7));   // weeks start Monday
+  const dows=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  let html=dows.map(d=>'<div class="cal-dow">'+d+'</div>').join('');
+  for(let i=0;i<42;i++){
+    const d=new Date(start); d.setDate(start.getDate()+i); const k=iso(d);
+    if(i>=35 && d.getMonth()!==mo) break;
+    const cls=['cal-cell']; if(d.getMonth()!==mo) cls.push('out'); if(k===today()) cls.push('today'); if(k===S.calSel) cls.push('sel');
+    html+='<button class="'+cls.join(' ')+'" data-d="'+k+'"><span class="d">'+d.getDate()+'</span>'+(byDay[k]?'<span class="h">'+fmtDur(byDay[k])+'</span>':'')+'</button>';
+  }
+  $('#cal-grid').innerHTML=html;
+  $('#cal-grid').querySelectorAll('.cal-cell').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.d; S.calSel=k; const [yy,mm]=k.split('-').map(Number);
+    if(mm-1!==mo){ S.calMonth=new Date(yy,mm-1,1); loadCal(); } else { renderCal(); if(window.innerWidth<860) $('#cal-day').scrollIntoView({behavior:'smooth',block:'start'}); }
+  });
+  const total=S.calEntries.reduce((a,e)=>a+e.minutes,0); $('#cal-total').textContent=fmtDur(total);
+  renderCalDay();
+}
+function renderCalDay(){
+  const k=S.calSel, list=S.calEntries.filter(e=>e.date===k);
+  $('#cal-day-title').textContent=fmtDate(k);
+  $('#cal-day-total').textContent=list.length? fmtDur(list.reduce((a,e)=>a+e.minutes,0)) : '';
+  $('#cal-day-list').innerHTML= list.length? list.map(e=>entryLi(e)).join('') : '<li class="muted">Nothing logged this day.</li>';
+  bindEntryClicks('#cal-day-list', list);
+  $('#cal-add').classList.toggle('hidden', calPerson()!==S.user.email);
+}
+$('#cal-prev').onclick=()=>{ const m=S.calMonth; S.calMonth=new Date(m.getFullYear(),m.getMonth()-1,1); loadCal(); };
+$('#cal-next').onclick=()=>{ const m=S.calMonth; S.calMonth=new Date(m.getFullYear(),m.getMonth()+1,1); loadCal(); };
+$('#cal-today').onclick=()=>{ const d=new Date(); S.calMonth=new Date(d.getFullYear(),d.getMonth(),1); S.calSel=today(); loadCal(); };
+$('#cal-person').addEventListener('change',loadCal);
+$('#cal-add').onclick=()=>{ $('#m-date').value=S.calSel; S.calFromDay=true; showTab('add'); };
+
+/* ================= report ================= */
+function range(p){
+  const d=new Date(), y=d.getFullYear(), m=d.getMonth();
+  const monday=x=>{ const t=new Date(x); const k=(t.getDay()+6)%7; t.setDate(t.getDate()-k); return t; };
+  if(p==='week'){ const a=monday(d), b=new Date(a); b.setDate(a.getDate()+6); return [a,b]; }
+  if(p==='lastweek'){ const a=monday(d); a.setDate(a.getDate()-7); const b=new Date(a); b.setDate(a.getDate()+6); return [a,b]; }
+  if(p==='month') return [new Date(y,m,1), new Date(y,m+1,0)];
+  if(p==='lastmonth') return [new Date(y,m-1,1), new Date(y,m,0)];
+  if(p==='year') return [new Date(y,0,1), new Date(y,11,31)];
+}
+function setPreset(p, quiet){
+  const [a,b]=range(p); $('#rep-from').value=iso(a); $('#rep-to').value=iso(b);
+  $$('#rep-presets .chip').forEach(c=>c.classList.toggle('on',c.dataset.p===p));
+  if(!quiet) loadReport();
+}
+$$('#rep-presets .chip').forEach(c=>c.onclick=()=>setPreset(c.dataset.p));
+['#rep-from','#rep-to','#rep-person'].forEach(s=>$(s).addEventListener('change',()=>{ $$('#rep-presets .chip').forEach(c=>c.classList.remove('on')); loadReport(); }));
+
+function reportPerson(){ return S.user.role==='admin' ? $('#rep-person').value : S.user.email; }
+async function loadReport(){
+  const from=$('#rep-from').value, to=$('#rep-to').value;
+  if(from>to){ toast('"From" is after "To".'); return; }
+  try{
+    const r=await api('entries',{from,to,email:reportPerson()});
+    S.entries=r.entries; renderReport();
+  }catch(e){ toast(e.message); }
+}
+function summarize(list){
+  const byCat={}, byPerson={};
+  let total=0, people=0;
+  list.forEach(e=>{ total+=e.minutes; people+=e.people||0;
+    byCat[e.category]=(byCat[e.category]||0)+e.minutes;
+    const k=e.name||e.email; byPerson[k]=(byPerson[k]||0)+e.minutes; });
+  const sortObj=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
+  return { total, people, byCat:sortObj(byCat), byPerson:sortObj(byPerson) };
+}
+function renderReport(){
+  const list=S.entries, sum=summarize(list), everyone=S.user.role==='admin' && !reportPerson();
+  $('#st-hours').textContent=hrs(sum.total); $('#st-entries').textContent=list.length; $('#st-people').textContent=sum.people;
+  const tbl=rows=>'<tr><th></th><th style="text-align:right">Hours</th></tr>'+rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class="n">'+hrs(v)+'</td></tr>').join('');
+  $('#rep-bycat').innerHTML = sum.byCat.length? tbl(sum.byCat) : '<tr><td class="muted">No time in this range.</td></tr>';
+  $('#rep-byperson-wrap').classList.toggle('hidden',!everyone);
+  if(everyone) $('#rep-byperson').innerHTML=tbl(sum.byPerson);
+  const days={}; list.forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
+  $('#rep-list').innerHTML = Object.keys(days).sort().reverse().map(d=>{
+    const tot=days[d].reduce((a,e)=>a+e.minutes,0);
+    return '<div class="day"><span>'+fmtDate(d)+'</span><span>'+fmtDur(tot)+'</span></div><ul class="list">'+days[d].map(e=>entryLi(e,everyone)).join('')+'</ul>';
+  }).join('') || '<div class="muted">No entries.</div>';
+  $('#rep-list').querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>openEdit(list.find(x=>x.id===li.dataset.id)));
+}
+function reportWho(){
+  if(S.user.role!=='admin') return S.user.name||S.user.email;
+  const v=reportPerson(); if(!v) return 'All team members';
+  const u=S.users.find(x=>x.email===v); return u? (u.name||u.email) : v;
+}
+function fileBase(){ return 'RL Time - '+reportWho().replace(/[^\w\- ]+/g,'')+' - '+$('#rep-from').value+' to '+$('#rep-to').value; }
+
+/* Save a generated file (a host page can supply its own saver as window.RL_SAVE) */
+async function saveFile(name, blob){
+  if(window.RL_SAVE) return window.RL_SAVE(name, blob);
+  const url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+
+/* Print */
+$('#rep-print').onclick=()=>{
+  const list=[...S.entries].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)), sum=summarize(list), everyone=S.user.role==='admin'&&!reportPerson();
+  $('#print-area').innerHTML =
+    '<h1>Resident Life — Time Report</h1><div>'+esc(reportWho())+' · '+fmtDate($('#rep-from').value)+' – '+fmtDate($('#rep-to').value)+'</div>'+
+    '<p><b>'+hrs(sum.total)+' hours</b> · '+list.length+' entries · '+sum.people+' people</p>'+
+    '<table><tr><th>Task</th><th class="n">Hours</th></tr>'+sum.byCat.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class="n">'+hrs(v)+'</td></tr>').join('')+'</table>'+
+    '<table><tr><th>Date</th>'+(everyone?'<th>Name</th>':'')+'<th>Task</th><th>Notes</th><th class="n">People</th><th class="n">Time</th></tr>'+
+    list.map(e=>'<tr><td>'+e.date+'</td>'+(everyone?'<td>'+esc(e.name)+'</td>':'')+'<td>'+esc(e.category)+'</td><td>'+esc(e.notes)+(e.photos.length?' (📷 '+e.photos.length+')':'')+'</td><td class="n">'+(e.people==null?'':e.people)+'</td><td class="n">'+fmtDur(e.minutes)+'</td></tr>').join('')+'</table>'+
+    '<p style="color:#666;margin-top:14px">Printed '+new Date().toLocaleString()+'</p>';
+  window.print();
+};
+
+/* PDF */
+$('#rep-pdf').onclick=async()=>{
+  const b=$('#rep-pdf'); busy(b,true);
+  try{
+    await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+    await loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js');
+    const { jsPDF } = window.jspdf; const doc=new jsPDF({unit:'pt',format:'letter'});
+    const list=[...S.entries].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)), sum=summarize(list), everyone=S.user.role==='admin'&&!reportPerson();
+    doc.setFillColor(27,54,93); doc.rect(0,0,612,64,'F');
+    doc.setTextColor(255); doc.setFont('times','bold'); doc.setFontSize(22); doc.text('RL',36,41);
+    doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.text('Resident Life — Time Report',80,34);
+    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.text(reportWho()+'  ·  '+$('#rep-from').value+' to '+$('#rep-to').value,80,50);
+    doc.setTextColor(30); doc.setFontSize(11);
+    doc.text(hrs(sum.total)+' hours   ·   '+list.length+' entries   ·   '+sum.people+' people',36,88);
+    doc.autoTable({startY:100,head:[['Task','Hours']],body:sum.byCat.map(([k,v])=>[k,hrs(v).toFixed(2)]),
+      theme:'striped',headStyles:{fillColor:[27,54,93]},columnStyles:{1:{halign:'right'}},margin:{left:36,right:36},tableWidth:300});
+    const head=['Date'].concat(everyone?['Name']:[],['Task','Notes','People','Time']);
+    doc.autoTable({startY:doc.lastAutoTable.finalY+18,head:[head],
+      body:list.map(e=>[e.date].concat(everyone?[e.name]:[],[e.category,(e.notes||'')+(e.photos.length?'  (photos: '+e.photos.length+')':''),e.people==null?'':String(e.people),fmtDur(e.minutes)])),
+      theme:'striped',headStyles:{fillColor:[27,54,93]},styles:{fontSize:9,cellPadding:4},margin:{left:36,right:36},
+      columnStyles:{[head.length-1]:{halign:'right'},[head.length-2]:{halign:'right'}}});
+    const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120);
+      doc.text('Generated '+new Date().toLocaleString()+'   ·   Page '+i+' of '+n,36,780); }
+    await saveFile(fileBase()+'.pdf', doc.output('blob'));
+  }catch(e){ toast(e.message); } finally{ busy(b,false); }
+};
+
+/* Excel */
+$('#rep-xlsx').onclick=async()=>{
+  const b=$('#rep-xlsx'); busy(b,true);
+  try{
+    await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+    const list=[...S.entries].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)), sum=summarize(list);
+    const rows=list.map(e=>({ Date:e.date, Name:e.name, Email:e.email, Task:e.category, Notes:e.notes,
+      'Number of people': e.people==null?'':e.people, Hours:hrs(e.minutes), Minutes:e.minutes,
+      Start: e.start? new Date(e.start).toLocaleString():'', End: e.end? new Date(e.end).toLocaleString():'',
+      'Entered by': e.source==='timer'?'Timer':'Manual', Photos:e.photos.length }));
+    const wb=XLSX.utils.book_new();
+    const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{Date:'No entries in this range'}]);
+    ws['!cols']=[{wch:11},{wch:20},{wch:26},{wch:24},{wch:40},{wch:10},{wch:7},{wch:8},{wch:20},{wch:20},{wch:10},{wch:7}];
+    XLSX.utils.book_append_sheet(wb,ws,'Entries');
+    const sumRows=[['Resident Life — Time Report'],[reportWho()],['From',$('#rep-from').value,'To',$('#rep-to').value],[],
+      ['Total hours',hrs(sum.total)],['Entries',list.length],['Number of people',sum.people],[],['Task','Hours']]
+      .concat(sum.byCat.map(([k,v])=>[k,hrs(v)])).concat([[],['Person','Hours']]).concat(sum.byPerson.map(([k,v])=>[k,hrs(v)]));
+    const ws2=XLSX.utils.aoa_to_sheet(sumRows); ws2['!cols']=[{wch:28},{wch:12},{wch:6},{wch:12}];
+    XLSX.utils.book_append_sheet(wb,ws2,'Summary');
+    await saveFile(fileBase()+'.xlsx', new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  }catch(e){ toast(e.message); } finally{ busy(b,false); }
+};
+
+/* ================= team (admin) ================= */
+async function loadUsers(){
+  try{
+    const r=await api('users'); S.users=r.users;
+    const sel=$('#rep-person'), cur=sel.value;
+    sel.innerHTML='<option value="">Everyone</option>'+S.users.map(u=>'<option value="'+esc(u.email)+'">'+esc(u.name||u.email)+'</option>').join('');
+    sel.value=cur||'';
+    const cp=$('#cal-person'), ccur=cp.value||S.user.email;
+    cp.innerHTML=S.users.map(u=>'<option value="'+esc(u.email)+'">'+esc(u.name||u.email)+(u.email===S.user.email?' (me)':'')+'</option>').join('');
+    cp.value=ccur;
+    $('#team-list').innerHTML=S.users.map(u=>{
+      const st= u.status==='disabled'?'<span class="pill red">Disabled</span>': u.status==='invited'?'<span class="pill gold">Invited</span>':'<span class="pill">Active</span>';
+      const role= u.role==='admin'?' <span class="pill">Admin</span>':'';
+      const me=u.email===S.user.email;
+      return '<li><div class="main"><div class="t">'+esc(u.name)+' '+st+role+'</div><div class="s">'+esc(u.email)+(u.lastLogin?' · last sign-in '+new Date(u.lastLogin).toLocaleDateString():'')+'</div>'+
+        '<div class="btns" style="margin-top:6px">'+
+        (u.status==='invited'?'<button class="btn ghost small" data-act="resend" data-e="'+esc(u.email)+'">Resend invite</button>':'')+
+        (me?'':'<button class="btn ghost small" data-act="role" data-e="'+esc(u.email)+'">'+(u.role==='admin'?'Make team member':'Make admin')+'</button>'+
+        '<button class="btn ghost small" data-act="'+(u.status==='disabled'?'enable':'disable')+'" data-e="'+esc(u.email)+'">'+(u.status==='disabled'?'Re-enable':'Disable')+'</button>')+
+        '<button class="btn ghost small" data-act="rename" data-e="'+esc(u.email)+'">Rename</button>'+
+        '</div></div></li>';
+    }).join('');
+    $('#team-list').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>teamAct(b.dataset.act,b.dataset.e,b));
+  }catch(e){ toast(e.message); }
+}
+async function teamAct(act,email,btn){
+  const u=S.users.find(x=>x.email===email);
+  try{
+    busy(btn,true);
+    if(act==='resend'){ await api('resendInvite',{email}); toast('Invite re-sent'); }
+    if(act==='role'){ await api('updateUser',{email,role:u.role==='admin'?'staff':'admin'}); }
+    if(act==='disable'){ if(!await ask('Disable '+u.name+'?','They will be signed out everywhere. Their time stays in the reports.','Yes, disable')) return; await api('updateUser',{email,status:'disabled'}); }
+    if(act==='enable'){ await api('updateUser',{email,status:'enabled'}); }
+    if(act==='rename'){ const n=prompt('Name for '+email, u.name); if(!n) return; await api('updateUser',{email,name:n});
+      if(email===S.user.email){ S.user.name=n; $('#who-name').textContent=n; } }
+    loadUsers();
+  }catch(e){ toast(e.message); } finally{ busy(btn,false); }
+}
+$('#inv-send').onclick=async()=>{
+  $('#inv-err').textContent=''; const b=$('#inv-send'); busy(b,true);
+  try{ await api('inviteUser',{name:$('#inv-name').value,email:$('#inv-email').value,role:$('#inv-role').value});
+       $('#inv-name').value=''; $('#inv-email').value=''; toast('Invite sent'); loadUsers(); }
+  catch(e){ $('#inv-err').textContent=e.message; } finally{ busy(b,false); }
+};
+
+let catDraft=[];
+async function loadCats(){ try{ const r=await api('categories'); catDraft=r.categories; $('#allow-custom').checked=!!r.allowCustom; renderCats(); }catch(e){ toast(e.message); } }
+$('#allow-custom').onchange=async()=>{ const el=$('#allow-custom');
+  try{ const r=await api('setAllowCustom',{allow:el.checked}); S.allowCustom=r.allowCustom; fillCats(); toast(r.allowCustom?'Users can now add their own tasks':'Users can only pick from the task list'); }
+  catch(e){ el.checked=!el.checked; toast(e.message); } };
+function renderCats(){
+  $('#cat-list').innerHTML=catDraft.map((c,i)=>'<li><div class="main"><input type="text" value="'+esc(c.name)+'" data-i="'+i+'"'+(c.active?'':' style="opacity:.5"')+'></div>'+
+    '<button class="btn ghost small" data-up="'+i+'" title="Move up">↑</button><button class="btn ghost small" data-tog="'+i+'">'+(c.active?'Hide':'Show')+'</button></li>').join('');
+  $('#cat-list').querySelectorAll('input').forEach(inp=>inp.oninput=()=>catDraft[inp.dataset.i].name=inp.value);
+  $('#cat-list').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.up; if(i>0){ [catDraft[i-1],catDraft[i]]=[catDraft[i],catDraft[i-1]]; renderCats(); } });
+  $('#cat-list').querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{ const c=catDraft[+b.dataset.tog]; c.active=!c.active; renderCats(); });
+}
+$('#cat-add').onclick=()=>{ const v=$('#cat-new').value.trim(); if(!v) return; catDraft.push({name:v,active:true}); $('#cat-new').value=''; renderCats(); };
+$('#cat-save').onclick=async()=>{ const b=$('#cat-save'); busy(b,true);
+  try{ const r=await api('saveCategories',{categories:catDraft}); S.categories=r.categories; fillCats(); toast('Task list saved'); }catch(e){ toast(e.message); } finally{ busy(b,false); } };
+$('#open-sheet').onclick=async()=>{ try{ const r=await api('sheetUrl'); window.open(r.url,'_blank'); }catch(e){ toast(e.message); } };
+
+/* ================= stay in sync across devices ================= */
+async function refresh(){
+  if(!S.user || !store.get() || document.hidden) return;
+  try{
+    const r=await api('bootstrap');
+    const before=S.timer?S.timer.startedAt:null, after=r.timer?r.timer.startedAt:null;
+    S.categories=r.categories; S.allowCustom=!!r.allowCustom; S.myTasks=r.myTasks||[];
+    if(before!==after){ S.timer=r.timer; fillCats(); renderTimer(); }
+    loadToday();
+    if(S.tab==='cal') loadCal();
+  }catch(e){ /* signed out elsewhere: api() already shows the sign-in screen */ }
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refresh(); });
+window.addEventListener('focus',refresh);
+setInterval(refresh,30000);
+
+/* ================= "Add to Home Screen" nudge for phones ================= */
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredInstall=e; $('#a2hs-install').classList.remove('hidden'); });
+function maybeShowA2HS(){
+  const ua=navigator.userAgent||'';
+  const ios=/iPhone|iPad|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  const android=/Android/.test(ua);
+  const standalone=window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+  let snooze=0; try{ snooze=Number(localStorage.getItem('rl_a2hs')||0); }catch(e){}
+  if(!(ios||android) || standalone || snooze>Date.now()) return;
+  $('#a2hs-ios').classList.toggle('hidden',!ios); $('#a2hs-android').classList.toggle('hidden',ios);
+  setTimeout(()=>$('#a2hs').classList.remove('hidden'),1500);
+}
+function hideA2HS(days){ $('#a2hs').classList.add('hidden'); try{ localStorage.setItem('rl_a2hs', String(Date.now()+days*864e5)); }catch(e){} }
+$('#a2hs-later').onclick=()=>hideA2HS(7);
+$('#a2hs-done').onclick=()=>hideA2HS(3650);
+$('#a2hs-install').onclick=async()=>{ if(!deferredInstall) return; deferredInstall.prompt(); const c=await deferredInstall.userChoice; deferredInstall=null; if(c.outcome==='accepted') hideA2HS(3650); };
+window.addEventListener('appinstalled',()=>hideA2HS(3650));
+
+/* ================= start ================= */
+api('config').then(c=>{ S.cfg=c; if(c.emailHint) $('#li-email').value=c.emailHint; setupGoogleButton(); }).catch(()=>{});
+if('serviceWorker' in navigator && !inAppsScript && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+boot();
+})();
+</script>
+</body>
+</html>
