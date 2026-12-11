@@ -74,7 +74,7 @@
   .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#eef0f3;color:#38414d;font-weight:600}
   .tgt{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);white-space:nowrap}
   .tgt input{width:64px;padding:8px 6px;text-align:center}
-  .catrow{display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:10px;align-items:center;font-size:13px;margin-top:8px}
+  .catrow{display:grid;grid-template-columns:100px 1fr 84px;gap:10px;align-items:center;font-size:13px;margin-top:8px}
   .catrow .goalbar{margin:0;height:8px}
   .catrow .goalbar.over i{background:#c98a1b}
   .catchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
@@ -87,6 +87,14 @@
   .stepper input{flex:1;min-width:0;text-align:center;font-size:18px;font-weight:600}
   .stepper .step{flex:none;width:48px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--brand);font-size:24px;font-weight:600;cursor:pointer;line-height:1}
   .stepper .step:active{background:#eef0f3}
+  .viewbox{display:flex;align-items:center}
+  .viewlbl{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted);margin:0}
+  .viewlbl select{width:auto;min-width:180px;padding:8px 10px;font-size:14px;font-weight:600;color:var(--brand);border-radius:99px;background:#fff;box-shadow:var(--shadow)}
+  .view-desk{display:none}
+  .view-mob{margin:0 0 12px}
+  .view-mob .viewlbl{width:100%} .view-mob select{flex:1}
+  @media (min-width:760px){ .view-desk:not(.hidden){display:flex;margin-left:28px} .view-mob{display:none} }
+  .viewing-note{background:#fff7e0;border:1px solid #f1dfa6;color:#6b5312;border-radius:10px;padding:8px 12px;font-size:13px;margin:0 0 12px}
   .hchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .goalbar{height:10px;border-radius:99px;background:#e9edf3;overflow:hidden;margin-top:8px}
   .goalbar i{display:block;height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .4s ease}
@@ -291,9 +299,12 @@
     <button data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add time</button>
     <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
     <button data-tab="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg><span id="tab-report-label">My time</span></button>
+    <div class="viewbox view-desk hidden"><label class="viewlbl">Viewing<select class="view-person" aria-label="Whose time you are looking at"></select></label></div>
   </nav>
 
   <main>
+    <div class="viewbox view-mob hidden"><label class="viewlbl">Viewing<select class="view-person" aria-label="Whose time you are looking at"></select></label></div>
+    <div class="viewing-note hidden" id="viewing-note"></div>
     <!-- CLOCK -->
     <div id="tab-clock">
       <div class="card" id="timer-idle">
@@ -685,7 +696,7 @@ async function boot(){
   S.calMonth=null; S.calSel=null;
   $('#tab-report-label').textContent= admin? 'Reports':'My time';
   $('#rep-title').textContent= admin? 'Time report':'My time report';
-  S.entries=[]; $('#rep-person').value=''; showTab('clock');
+  S.entries=[]; S.view=S.user.email; $('#rep-person').value=admin? S.user.email : ''; showTab('clock'); fillViewPicker();
   fillCats();
   $('#m-date').value=today(); $('#m-date').max=today();
   if(!admin){ const c=new Date(); c.setDate(c.getDate()-S.editDays); $('#m-date').min=iso(c); }
@@ -750,8 +761,8 @@ $('#settings-close').onclick=()=>showTab('clock');
 let tick=null;
 function renderTimer(){
   const t=S.timer;
-  $('#timer-idle').classList.toggle('hidden',!!t);
-  $('#timer-running').classList.toggle('hidden',!t);
+  $('#timer-idle').classList.toggle('hidden',!!t || (S.user && viewingOther()));
+  $('#timer-running').classList.toggle('hidden',!t || (S.user && viewingOther()));
   clearInterval(tick);
   if(!t) return;
   setCat('#r-cat', t.category); $('#r-notes').value=t.notes||''; $('#r-people').value=t.people==null?'':t.people;
@@ -801,7 +812,7 @@ $('#m-save').onclick=async()=>{
   const sp={start:'',end:'',minutes:m};
   const b=$('#m-save'); busy(b,true);
   try{
-    const r=await api('addEntry',{date:$('#m-date').value,category:getCat('#m-cat'),start:sp.start,end:sp.end,minutes:sp.minutes,people:$('#m-people').value,notes:$('#m-notes').value,photos:S.photos.m});
+    const r=await api('addEntry',{email:viewEmail(),date:$('#m-date').value,category:getCat('#m-cat'),start:sp.start,end:sp.end,minutes:sp.minutes,people:$('#m-people').value,notes:$('#m-notes').value,photos:S.photos.m});
     rememberTask(r.entry.category); ['#m-hours','#m-people','#m-notes'].forEach(s=>$(s).value=''); mTotal(); S.photos.m=[]; renderThumbs('m');
     toast('Entry saved'); loadToday(); if(S.calFromDay){ S.calFromDay=false; showTab('cal'); }
   }catch(e){ $('#m-err').textContent=e.message; } finally{ busy(b,false); }
@@ -871,13 +882,13 @@ async function loadWeek(){
     const admin=S.user.role==='admin';
     const r=await api('entries',{from:weekStart(),to:today(),email: admin? '' : S.user.email});
     const by={}; r.entries.forEach(e=>{ by[e.email]=(by[e.email]||0)+e.minutes; });
-    const mine=by[S.user.email]||0, goal=userGoal(S.user);
+    const me=viewUser(), mine=by[me.email]||0, goal=userGoal(me);
     const g=goalText(mine, goal);
     $('#week-total').textContent=fmtDur(mine)+(goal?' of '+rangeLbl(goal):'');
     $('#week-bar').style.width=g.pct+'%'; $('#week-bar').parentNode.classList.toggle('done', g.done);
     $('#week-note').textContent=g.note;
-    $('#week-cats').innerHTML=catRows(catBreakdown(r.entries.filter(e=>e.email===S.user.email)));
-    $('#team-week-card').classList.toggle('hidden', !admin);
+    $('#week-cats').innerHTML=catRows(catBreakdown(r.entries.filter(e=>e.email===me.email)));
+    $('#team-week-card').classList.toggle('hidden', !admin || viewingOther());
     if(admin){
       const people=(S.users||[]).filter(u=>u.status!=='disabled' && u.email!==S.user.email);
       $('#team-week').innerHTML = people.length ? people.map(u=>{
@@ -891,10 +902,37 @@ async function loadWeek(){
     }
   }catch(e){ /* quiet */ }
 }
+/* ---- admins: whose time is on screen ---- */
+function viewEmail(){ return (S.user && S.user.role==='admin' && S.view) ? S.view : (S.user?S.user.email:''); }
+function viewUser(){ const e=viewEmail(); return e===S.user.email ? S.user : ((S.users||[]).find(u=>u.email===e) || {email:e,name:e}); }
+function viewingOther(){ return viewEmail()!==S.user.email; }
+function fillViewPicker(){
+  const admin=S.user && S.user.role==='admin';
+  $$('.viewbox').forEach(b=>b.classList.toggle('hidden',!admin));
+  if(!admin) return;
+  const opts=(S.users||[]).filter(u=>u.status!=='disabled').map(u=>'<option value="'+esc(u.email)+'">'+esc(u.name||u.email)+(u.email===S.user.email?' (me)':'')+'</option>').join('');
+  $$('.view-person').forEach(sel=>{ sel.innerHTML=opts||'<option value="'+esc(S.user.email)+'">Me</option>'; sel.value=viewEmail(); });
+}
+function applyView(){
+  const other=viewingOther(), vu=viewUser(), nm=esc(vu.name||vu.email);
+  $$('.view-person').forEach(sel=>{ if(sel.value!==viewEmail()) sel.value=viewEmail(); });
+  $('#viewing-note').classList.toggle('hidden',!other);
+  if(other) $('#viewing-note').innerHTML='You are looking at <b>'+nm+'</b>’s time. Time you add goes to '+nm+'.';
+  $('#timer-idle').classList.toggle('hidden', other || !!S.timer);
+  $('#timer-running').classList.toggle('hidden', other || !S.timer);
+  $('#team-week-card').classList.toggle('hidden', other || S.user.role!=='admin');
+  if($('#cal-person').value!==viewEmail()){ $('#cal-person').value=viewEmail(); }
+  if(S.user.role==='admin') $('#rep-person').value=viewEmail();
+}
+function setView(email){
+  S.view=email; applyView(); loadToday();
+  if(S.tab==='cal') loadCal(); if(S.tab==='report') loadReport();
+}
+document.addEventListener('change',e=>{ if(e.target.classList && e.target.classList.contains('view-person')) setView(e.target.value); });
 async function loadToday(){
   loadWeek();
   try{
-    const r=await api('entries',{from:today(),to:today(),email:S.user.email});
+    const r=await api('entries',{from:today(),to:today(),email:viewEmail()});
     const list=r.entries, total=list.reduce((a,e)=>a+e.minutes,0);
     $('#today-total').textContent=fmtDur(total);
     $('#today-list').innerHTML = list.length? list.map(e=>entryLi(e)).join('') : '<li class="muted">Nothing logged yet today.</li>';
@@ -1008,7 +1046,7 @@ function renderCalDay(){
 $('#cal-prev').onclick=()=>{ const m=S.calMonth; S.calMonth=new Date(m.getFullYear(),m.getMonth()-1,1); loadCal(); };
 $('#cal-next').onclick=()=>{ const m=S.calMonth; S.calMonth=new Date(m.getFullYear(),m.getMonth()+1,1); loadCal(); };
 $('#cal-today').onclick=()=>{ const d=new Date(); S.calMonth=new Date(d.getFullYear(),d.getMonth(),1); S.calSel=today(); loadCal(); };
-$('#cal-person').addEventListener('change',loadCal);
+$('#cal-person').addEventListener('change',()=>{ S.view=$('#cal-person').value; applyView(); loadToday(); loadCal(); });
 $('#cal-add').onclick=()=>{ $('#m-date').value=S.calSel; S.calFromDay=true; showTab('add'); };
 
 /* ================= report ================= */
@@ -1027,6 +1065,7 @@ function setPreset(p, quiet){
   if(!quiet) loadReport();
 }
 $$('#rep-presets .chip').forEach(c=>c.onclick=()=>setPreset(c.dataset.p));
+$('#rep-person').addEventListener('change',()=>{ const v=$('#rep-person').value; if(v){ S.view=v; $$('.view-person').forEach(x=>x.value=v); $('#cal-person').value=v; const o=viewingOther(); $('#viewing-note').classList.toggle('hidden',!o); loadToday(); } });
 ['#rep-from','#rep-to','#rep-person'].forEach(s=>$(s).addEventListener('change',()=>{ $$('#rep-presets .chip').forEach(c=>c.classList.remove('on')); loadReport(); }));
 
 function reportPerson(){ return S.user.role==='admin' ? $('#rep-person').value : S.user.email; }
@@ -1159,6 +1198,7 @@ async function loadUsers(){
     const cp=$('#cal-person'), ccur=cp.value||S.user.email;
     cp.innerHTML=S.users.map(u=>'<option value="'+esc(u.email)+'">'+esc(u.name||u.email)+(u.email===S.user.email?' (me)':'')+'</option>').join('');
     cp.value=ccur;
+    fillViewPicker(); applyView();
     $('#team-list').innerHTML=S.users.map(u=>{
       const st= u.status==='disabled'?'<span class="pill red">Disabled</span>': u.status==='invited'?'<span class="pill gold">Invited</span>':'<span class="pill">Active</span>';
       const role= u.role==='admin'?' <span class="pill">Admin</span>':'';
