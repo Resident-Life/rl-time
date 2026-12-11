@@ -365,6 +365,7 @@
           <h2 style="margin:0">On the clock</h2><span class="pill gold" id="r-since"></span>
         </div>
         <div class="timer" id="r-elapsed">0:00:00</div>
+        <div class="muted" style="text-align:center;margin-top:-4px;font-size:13px">Time is saved in 15-minute steps (15 minutes minimum).</div>
         <label for="r-cat">Task</label>
         <select id="r-cat"></select>
         <label for="r-notes">Details (required)</label>
@@ -874,11 +875,13 @@ $('#t-start').onclick=async()=>{
 };
 $('#r-stop').onclick=async()=>{
   if(!$('#r-notes').value.trim()){ toast('Add a few words about what you did first.'); $('#r-notes').focus(); return; }
+  const raw=(Date.now()-new Date(S.timer.startedAt).getTime())/60000, saved=Math.min(1440,Math.max(15,Math.round(raw/15)*15)), timed=Math.max(1,Math.round(raw));
+  if(raw<15 && !await ask('Timed '+timed+(timed===1?' minute':' minutes'),'This will be entered as 15 minutes, the smallest amount of time that can be logged.','OK, save 15 minutes')) return;
   const b=$('#r-stop'); busy(b,true);
   try{ await photoWork;
     const r=await api('stopTimer',{date:iso(new Date(S.timer.startedAt)),category:getCat('#r-cat'),notes:$('#r-notes').value,people:$('#r-people').value,photos:S.photos.r});
     rememberTask(r.entry.category); S.timer=null; S.photos.r=[]; renderThumbs('r'); $('#r-people').value=''; renderTimer();
-    toast('Saved '+fmtDur(r.entry.minutes)+' — '+r.entry.category); loadToday();
+    toast((timed!==r.entry.minutes?'Timed '+fmtDur(timed)+', entered as ':'Saved ')+fmtDur(r.entry.minutes)+' — '+r.entry.category); loadToday();
   }catch(e){ toast(e.message); } finally{ busy(b,false); }
 };
 $('#r-cancel').onclick=async()=>{
