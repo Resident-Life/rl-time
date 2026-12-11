@@ -77,6 +77,16 @@
   .catrow{display:grid;grid-template-columns:100px 1fr 84px;gap:10px;align-items:center;font-size:13px;margin-top:8px}
   .catrow .goalbar{margin:0;height:8px}
   .catrow .goalbar.over i{background:#c98a1b}
+  .segbar{display:flex;gap:2px;height:14px;border-radius:99px;background:#e9edf3;overflow:hidden}
+  .segbar .sg{display:block;height:100%;background:var(--brand);cursor:pointer;transition:filter .15s,transform .15s;min-width:4px}
+  .segbar.done .sg{background:#2e8b57} .segbar.over .sg{background:#c98a1b}
+  .segbar .sg:hover,.segbar .sg:focus{filter:brightness(1.35);outline:none}
+  #seg-tip{position:fixed;z-index:50;max-width:260px;background:#0f2445;color:#fff;font-size:12px;line-height:1.4;padding:8px 10px;border-radius:8px;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
+  #seg-tip b{display:block;font-size:13px}
+  .view-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin:10px 0}
+  .view-grid span:nth-child(odd){color:var(--muted)}
+  .view-notes{white-space:pre-wrap;background:#f6f8fb;border-radius:10px;padding:10px 12px;font-size:14px}
   .catchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
   .catchips span{font-size:11px;padding:2px 7px;border-radius:99px;background:#eef0f3;color:#38414d}
   .catchips span.ok{background:#e3f2ea;color:#1f6b43}
@@ -535,6 +545,14 @@
   <h2 id="cf-title">Are you sure?</h2><p id="cf-msg" class="muted" style="margin:0"></p>
   <div class="btns" style="justify-content:flex-end"><button class="btn ghost" id="cf-no">Cancel</button><button class="btn danger" id="cf-yes">Yes, delete</button></div>
 </div></dialog>
+<div id="seg-tip" class="hidden" role="tooltip"></div>
+<dialog id="dlg-view"><div class="card">
+  <h2 id="v-title"></h2>
+  <div class="view-grid" id="v-grid"></div>
+  <div class="view-notes hidden" id="v-notes"></div>
+  <div class="thumbs" id="v-thumbs"></div>
+  <div class="btns" style="justify-content:flex-end"><button class="btn ghost" id="v-close">Close</button><button class="btn" id="v-edit">Edit</button></div>
+</div></dialog>
 <dialog id="dlg-photo"><img id="photo-big" style="max-width:94vw;max-height:86vh;display:block" alt=""></dialog>
 
 <div id="intro" aria-hidden="true" hidden><div class="intro-disc"><svg><use href="#rl-mark"/></svg></div></div>
@@ -872,12 +890,54 @@ function goalText(min, g){
            note: left>0 ? fmtDur(left)+' to go to reach '+rangeLbl(g) : (h>g.max ? 'Over the '+rangeLbl(g)+' goal this week' : 'In your '+rangeLbl(g)+' goal 🎉') };
 }
 function catBreakdown(list){ const by={}; list.forEach(e=>{ by[e.category]=(by[e.category]||0)+e.minutes; }); return by; }
-function catRows(by){
+// One segment per entry, sized by its hours against the category's weekly max.
+function catRows(list){
   const t=S.targets||{}, names=Object.keys(t); if(!names.length) return '';
-  return names.map(n=>{ const m=by[n]||0, r=t[n], h=m/60, pct=Math.min(100,Math.round(h/(r.max||1)*100));
+  return names.map(n=>{
+    const es=list.filter(e=>e.category===n).sort((a,b)=>a.date<b.date?-1:1), m=es.reduce((a,e)=>a+e.minutes,0), r=t[n], h=m/60;
+    const scale=Math.max(m, (r.max||1)*60);
     const cls = h>r.max? ' over' : h>=r.min? ' done' : '';
-    return '<div class="catrow"><span>'+esc(n)+'</span><div class="goalbar'+cls+'"><i style="width:'+pct+'%"></i></div><span>'+hrs(m)+' / '+rangeLbl(r)+'</span></div>'; }).join('');
+    const segs=es.map(e=>'<i class="sg" tabindex="0" data-eid="'+e.id+'" style="width:'+(e.minutes/scale*100)+'%"></i>').join('');
+    return '<div class="catrow"><span>'+esc(n)+'</span><div class="segbar'+cls+'">'+segs+'</div><span>'+hrs(m)+' / '+rangeLbl(r)+'</span></div>'; }).join('');
 }
+S.byId={};
+function remember(list){ list.forEach(e=>S.byId[e.id]=e); }
+function tipHtml(e){
+  return '<b>'+esc(e.category)+' · '+fmtDur(e.minutes)+'</b>'+esc(e.name||e.email)+' · '+fmtDate(e.date)+
+    (e.notes?'<br>'+esc(e.notes.length>90?e.notes.slice(0,90)+'…':e.notes):'')+
+    (e.people!=null?'<br>'+e.people+' people':'')+(e.photos.length?' · 📷 '+e.photos.length:'')+'<br><i style="opacity:.7">Click for details</i>';
+}
+function bindSegments(root){
+  const tip=$('#seg-tip');
+  root.querySelectorAll('.sg[data-eid]').forEach(sg=>{
+    const e=S.byId[sg.dataset.eid]; if(!e) return;
+    const show=()=>{ tip.innerHTML=tipHtml(e); tip.classList.remove('hidden');
+      const r=sg.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
+      tip.style.left=Math.max(8,Math.min(innerWidth-w-8, r.left+r.width/2-w/2))+'px';
+      tip.style.top=(r.top-h-8<8 ? r.bottom+8 : r.top-h-8)+'px'; };
+    const hide=()=>tip.classList.add('hidden');
+    sg.addEventListener('mouseenter',show); sg.addEventListener('focus',show);
+    sg.addEventListener('mouseleave',hide); sg.addEventListener('blur',hide);
+    sg.addEventListener('click',ev=>{ ev.stopPropagation(); hide(); openView(e); });
+    sg.addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ hide(); openView(e); } });
+  });
+}
+/* read-only look at one entry; Edit only for people allowed to change it */
+function canEdit(e){ return S.user && (S.user.role==='admin' || (e.email===S.user.email && !isLocked(e))); }
+function openView(e){
+  S.viewing=e;
+  $('#v-title').textContent=e.category;
+  const rows=[['Who',esc(e.name||e.email)],['Date',fmtDate(e.date)],['Time',fmtDur(e.minutes)+(e.start&&e.end?' ('+fmtTime(e.start)+'–'+fmtTime(e.end)+')':'')],
+    ['People',e.people!=null?String(e.people):'—'],['Photos',e.photos.length?String(e.photos.length):'None']];
+  $('#v-grid').innerHTML=rows.map(([k,v])=>'<span>'+k+'</span><span>'+v+'</span>').join('');
+  $('#v-notes').classList.toggle('hidden',!e.notes); $('#v-notes').textContent=e.notes||'';
+  $('#v-thumbs').innerHTML=e.photos.map(id=>'<div class="thumb" data-id="'+id+'"><img alt=""></div>').join('');
+  $('#v-thumbs').querySelectorAll('.thumb').forEach(async t=>{ const img=t.querySelector('img'); img.src=await photoUrl(t.dataset.id); img.onclick=()=>bigPhoto(t.dataset.id); });
+  $('#v-edit').classList.toggle('hidden',!canEdit(e));
+  $('#dlg-view').showModal();
+}
+$('#v-close').onclick=()=>$('#dlg-view').close();
+$('#v-edit').onclick=()=>{ const e=S.viewing; $('#dlg-view').close(); openEdit(e); };
 async function loadWeek(){
   try{
     const admin=S.user.role==='admin';
@@ -888,7 +948,8 @@ async function loadWeek(){
     $('#week-total').textContent=fmtDur(mine)+(goal?' of '+rangeLbl(goal):'');
     $('#week-bar').style.width=g.pct+'%'; $('#week-bar').parentNode.classList.toggle('done', g.done);
     $('#week-note').textContent=g.note;
-    $('#week-cats').innerHTML=catRows(catBreakdown(r.entries.filter(e=>e.email===me.email)));
+    remember(r.entries);
+    $('#week-cats').innerHTML=catRows(r.entries.filter(e=>e.email===me.email)); bindSegments($('#week-cats'));
     $('#team-week-card').classList.toggle('hidden', !admin || viewingOther());
     $('#week-card').classList.toggle('hidden', viewAll());
     if(admin){
@@ -957,7 +1018,8 @@ function isLocked(e){ if(!S.user || S.user.role==='admin') return false; const c
 function bindEntryClicks(sel, list){
   $(sel).querySelectorAll('li[data-id]').forEach(li=>{
     const e=list.find(x=>x.id===li.dataset.id);
-    li.onclick=()=>openEdit(e);
+    li.onclick=()=>openView(e);
+    const pen=li.querySelector('.edit-ic:not(.del-ic)'); if(pen) pen.onclick=ev=>{ ev.stopPropagation(); openEdit(e); };
     const del=li.querySelector('[data-del]');
     if(del) del.onclick=async ev=>{ ev.stopPropagation();
       if(!await ask('Delete this entry?', e.category+' · '+fmtDate(e.date)+' · '+fmtDur(e.minutes)+'. This cannot be undone.','Yes, delete')) return;
@@ -1113,7 +1175,7 @@ function renderReport(){
     const tot=days[d].reduce((a,e)=>a+e.minutes,0);
     return '<div class="day"><span>'+fmtDate(d)+'</span><span>'+fmtDur(tot)+'</span></div><ul class="list">'+days[d].map(e=>entryLi(e)).join('')+'</ul>';
   }).join('') || '<div class="muted">No entries.</div>';
-  $('#rep-list').querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>openEdit(list.find(x=>x.id===li.dataset.id)));
+  bindEntryClicks('#rep-list', list);
 }
 function reportWho(){
   if(S.user.role!=='admin') return S.user.name||S.user.email;
