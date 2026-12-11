@@ -458,6 +458,15 @@
         <ul class="list" id="team-list"></ul>
       </div>
       <div class="card">
+        <h2>Editing time</h2>
+        <div class="row" style="align-items:flex-end">
+          <div><label for="edit-days">Team members can add, edit or delete entries up to this many days back</label>
+            <input id="edit-days" type="number" inputmode="numeric" min="0" max="3650" step="1"></div>
+          <button class="btn secondary" id="edit-days-save" style="flex:none">Save</button>
+        </div>
+        <div class="muted" style="font-size:13px">Older entries are locked for them. Administrators can always change anything. Use 0 for today only.</div>
+      </div>
+      <div class="card">
         <h2>Task list</h2>
         <div class="muted">These show up in everyone's “What are you working on?” menu. Set a weekly target in hours for each one (min–max) to show progress bars. Use the arrows to change the order.</div>
         <div class="row" style="margin-top:10px;align-items:flex-end">
@@ -501,7 +510,7 @@
     <label>Photos</label>
     <div class="thumbs" id="e-thumbs"></div>
     <label class="photo-btn">📷 Add photo<input type="file" accept="image/*" multiple data-target="e"></label>
-    <div class="muted hidden" id="e-lock" style="margin-top:10px">🔒 This entry is more than 7 days old, so it's locked. Ask your administrator if it needs a change.</div>
+    <div class="muted hidden" id="e-lock" style="margin-top:10px">🔒 This entry is more than <span id="e-lock-days">7</span> days old, so it's locked. Ask your administrator if it needs a change.</div>
     <div class="err" id="e-err"></div>
     <div class="btns" style="justify-content:space-between">
       <button class="btn danger small" id="e-del">Delete</button>
@@ -663,7 +672,7 @@ async function boot(){
   if(!store.get()){ showLogin(); return; }
   try{
     const r = await api('bootstrap');
-    S.user=r.user; S.categories=r.categories; S.targets=r.targets||{}; S.defaultGoal=r.defaultGoal||''; S.timer=r.timer; S.editDays=r.editWindowDays||7; S.allowCustom=!!r.allowCustom; S.myTasks=r.myTasks||[];
+    S.user=r.user; S.categories=r.categories; S.targets=r.targets||{}; S.defaultGoal=r.defaultGoal||''; S.timer=r.timer; S.editDays=r.editWindowDays!=null?r.editWindowDays:11; S.allowCustom=!!r.allowCustom; S.myTasks=r.myTasks||[];
   }catch(e){ showLogin(); $('#li-err').textContent = e.message==='Please sign in again.'?'':e.message; return; }
   $('#view-login').classList.add('hidden'); $('#view-app').classList.remove('hidden');
   playIntro(S.justSignedIn); S.justSignedIn=false;
@@ -924,7 +933,7 @@ function openEdit(e){
   const locked = S.user.role!=='admin' && e.date < iso(cut);
   $$('#dlg-edit input, #dlg-edit select, #dlg-edit textarea').forEach(x=>x.disabled=locked);
   $('#e-save').classList.toggle('hidden',locked); $('#e-del').classList.toggle('hidden',locked);
-  $('#e-lock').classList.toggle('hidden',!locked);
+  $('#e-lock').classList.toggle('hidden',!locked); $('#e-lock-days').textContent=S.editDays;
   S.locked=locked; renderThumbs('e'); $('#dlg-edit').showModal();
 }
 /* start/end times: type the two times and the total works itself out */
@@ -1192,7 +1201,7 @@ $('#inv-send').onclick=async()=>{
 };
 
 let catDraft=[];
-async function loadCats(){ try{ const r=await api('categories'); catDraft=r.categories; $('#allow-custom').checked=!!r.allowCustom; $('#team-goal').value=r.defaultGoal||''; renderCats(); }catch(e){ toast(e.message); } }
+async function loadCats(){ try{ const r=await api('categories'); catDraft=r.categories; $('#allow-custom').checked=!!r.allowCustom; $('#team-goal').value=r.defaultGoal||''; $('#edit-days').value=r.editDays!=null?r.editDays:S.editDays; renderCats(); }catch(e){ toast(e.message); } }
 $('#allow-custom').onchange=async()=>{ const el=$('#allow-custom');
   try{ const r=await api('setAllowCustom',{allow:el.checked}); S.allowCustom=r.allowCustom; fillCats(); toast(r.allowCustom?'Users can now add their own tasks':'Users can only pick from the task list'); }
   catch(e){ el.checked=!el.checked; toast(e.message); } };
@@ -1210,6 +1219,9 @@ function renderCats(){
     catDraft.splice(i,1); renderCats(); $('#cat-save').click();
   });
 }
+$('#edit-days-save').onclick=async()=>{ const b=$('#edit-days-save'); busy(b,true);
+  try{ const r=await api('setEditDays',{days:$('#edit-days').value}); S.editDays=r.editDays; $('#edit-days').value=r.editDays; toast('Team members can now edit up to '+r.editDays+' day'+(r.editDays===1?'':'s')+' back'); }
+  catch(e){ toast(e.message); } finally{ busy(b,false); } };
 $('#cat-add').onclick=()=>{ const v=$('#cat-new').value.trim(); if(!v) return; catDraft.push({name:v,active:true}); $('#cat-new').value=''; renderCats(); };
 $('#cat-save').onclick=async()=>{ const b=$('#cat-save'); busy(b,true);
   try{ const r=await api('saveCategories',{categories:catDraft,defaultGoal:$('#team-goal').value}); S.categories=r.categories; S.targets=r.targets||{}; S.defaultGoal=r.defaultGoal||''; fillCats(); loadWeek(); toast('Task list saved'); }catch(e){ toast(e.message); } finally{ busy(b,false); } };
