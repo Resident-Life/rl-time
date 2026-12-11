@@ -121,6 +121,17 @@
   .pill5 span{position:relative;z-index:1}
   .pill5 b{font-weight:700}
   @media (max-width:520px){ .pills{grid-template-columns:repeat(3,1fr)} }
+  .rep-choice{display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;border:1px solid var(--line);font:inherit;color:inherit}
+  .rep-choice:hover{border-color:var(--brand)}
+  .rep-choice .rc-ic{font-size:28px;flex:none}
+  .rep-choice b{display:block;font-size:17px;color:var(--brand);margin-bottom:2px}
+  .rep-choice .muted{display:block;font-size:13px}
+  .rep-choice .rc-go{margin-left:auto;font-size:28px;color:var(--muted)}
+  .rep-back{margin:0 0 10px}
+  .checks{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .checks label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:7px 12px;border:1px solid var(--line);border-radius:99px;background:#fff;font-size:13px;font-weight:500;color:var(--text);cursor:pointer}
+  .checks label.all{font-weight:700}
+  .checks input{width:auto;margin:0}
   .hchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .goalbar{height:10px;border-radius:99px;background:#e9edf3;overflow:hidden;margin-top:8px}
   .goalbar i{display:block;height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .4s ease}
@@ -324,7 +335,7 @@
     <button data-tab="clock" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Task</button>
     <button data-tab="summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Summary</button>
     <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
-    <button data-tab="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg><span id="tab-report-label">My time</span></button>
+    <button data-tab="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg><span id="tab-report-label">Reports</span></button>
     <div class="viewbox view-desk hidden"><label class="viewlbl">Viewing<select class="view-person" aria-label="Whose time you are looking at"></select></label></div>
   </nav>
 
@@ -448,6 +459,40 @@
 
     <!-- REPORT -->
     <div id="tab-report" class="hidden">
+      <div id="rep-home">
+        <button class="card rep-choice" data-r="time">
+          <span class="rc-ic">⏱</span><span><b>Time report</b><span class="muted">Hours by task, person and week. Download Excel or PDF, or print.</span></span><span class="rc-go">›</span>
+        </button>
+        <button class="card rep-choice" data-r="ms">
+          <span class="rc-ic">📖</span><span><b>Ministry summary</b><span class="muted">A polished PDF of what was done: each person's entries with details and photos.</span></span><span class="rc-go">›</span>
+        </button>
+      </div>
+
+      <div id="rep-ms" class="hidden">
+        <button class="btn ghost small rep-back">‹ All reports</button>
+        <div class="card">
+          <h2>Ministry summary</h2>
+          <div class="muted" style="margin-top:-6px">Pick the dates, people and tasks, then create a PDF with a cover, contents, each person's entries, details and photos.</div>
+          <label>Dates</label>
+          <div class="chips" id="ms-presets">
+            <button class="chip" data-p="week">This week</button>
+            <button class="chip" data-p="lastweek">Last week</button>
+            <button class="chip" data-p="month">This month</button>
+            <button class="chip on" data-p="lastmonth">Last month</button>
+          </div>
+          <div class="row">
+            <div><label for="ms-from">From</label><input id="ms-from" type="date"></div>
+            <div><label for="ms-to">To</label><input id="ms-to" type="date"></div>
+          </div>
+          <div id="ms-people-wrap"><label>People</label><div class="checks" id="ms-people"></div></div>
+          <label>Tasks</label><div class="checks" id="ms-cats"></div>
+          <div class="btns"><button class="btn big" id="ms-make">Create PDF</button></div>
+          <div class="muted" id="ms-status" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+      <div id="rep-time" class="hidden">
+      <button class="btn ghost small rep-back">‹ All reports</button>
       <div class="card">
         <h2 id="rep-title">My time report</h2>
         <div class="chips" id="rep-presets">
@@ -483,6 +528,7 @@
         <div id="rep-byweek-wrap" class="hidden"><h3>Week by week</h3><div style="overflow-x:auto"><table class="mini" id="rep-byweek"></table></div></div>
         <h3>Entries</h3>
         <div id="rep-list"></div>
+      </div>
       </div>
     </div>
 
@@ -735,7 +781,7 @@ async function boot(){
   $('#rep-person-wrap').classList.toggle('hidden',!admin);
   $('#cal-person-wrap').classList.toggle('hidden',!admin);
   S.calMonth=null; S.calSel=null;
-  $('#tab-report-label').textContent= admin? 'Reports':'My time';
+  $('#tab-report-label').textContent= 'Reports';
   $('#rep-title').textContent= admin? 'Time report':'My time report';
   S.entries=[]; S.view=''; $('#rep-person').value=''; showTab('clock'); fillViewPicker(); setTaskMode(S.timer?'now':(S.taskMode||'now'));
   fillCats();
@@ -788,7 +834,7 @@ function showTab(name){
   $$('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===name));
   ['clock','summary','cal','report','team'].forEach(t=>panel(t).classList.toggle('hidden',t!==name));
   S.tab=name;
-  if(name==='report') loadReport();
+  if(name==='report') repShow(S.repView||'home');
   if(name==='cal') loadCal();
   if(name==='clock' && !$('#m-date').value) $('#m-date').value=today();
   if(name==='team') { loadUsers(); loadCats(); }
@@ -829,7 +875,7 @@ $('#t-start').onclick=async()=>{
 $('#r-stop').onclick=async()=>{
   if(!$('#r-notes').value.trim()){ toast('Add a few words about what you did first.'); $('#r-notes').focus(); return; }
   const b=$('#r-stop'); busy(b,true);
-  try{
+  try{ await photoWork;
     const r=await api('stopTimer',{date:iso(new Date(S.timer.startedAt)),category:getCat('#r-cat'),notes:$('#r-notes').value,people:$('#r-people').value,photos:S.photos.r});
     rememberTask(r.entry.category); S.timer=null; S.photos.r=[]; renderThumbs('r'); $('#r-people').value=''; renderTimer();
     toast('Saved '+fmtDur(r.entry.minutes)+' — '+r.entry.category); loadToday();
@@ -849,7 +895,9 @@ function spanOf(daySel,aSel,bSel){
   return { start:st.toISOString(), end:en.toISOString(), minutes:Math.round((en-st)/60000) };
 }
 $$('#m-hours-box .chip').forEach(c=>c.onclick=()=>{ $('#m-hours').value=c.dataset.h; mTotal(); });
-function mMinutes(){ const h=Number($('#m-hours').value); return h>0? Math.round(h*4)/4*60 : 0; }
+function mMinutes(){ const h=Number($('#m-hours').value); return h>0? Math.max(1,Math.round(h*4))*15 : 0; }
+function snapHours(inp){ const h=Number(inp.value); if(inp.value==='' || !(h>0)) { if(inp.value!=='') inp.value='0.25'; } else inp.value=String(Math.min(24,Math.max(1,Math.round(h*4))/4)); inp.dispatchEvent(new Event('input')); }
+['#m-hours','#e-hours'].forEach(x=>$(x).addEventListener('change',()=>snapHours($(x))));
 function mTotal(){ const m=mMinutes(); $('#m-total').textContent=m?fmtDur(m):'—';
   $$('#m-hours-box .chip').forEach(c=>c.classList.toggle('on', Number(c.dataset.h)*60===m)); }
 $('#m-hours').addEventListener('input',mTotal);
@@ -863,7 +911,7 @@ $('#m-save').onclick=async()=>{
   if(!$('#m-notes').value.trim()){ $('#m-err').textContent='Add a few words about what you did (for example: Lunch w/ Abby).'; $('#m-notes').focus(); return; }
   const sp={start:'',end:'',minutes:m};
   const b=$('#m-save'); busy(b,true);
-  try{
+  try{ await photoWork;
     const r=await api('addEntry',{email:viewEmail(),date:$('#m-date').value,category:getCat('#m-cat'),start:sp.start,end:sp.end,minutes:sp.minutes,people:$('#m-people').value,notes:$('#m-notes').value,photos:S.photos.m});
     rememberTask(r.entry.category); ['#m-hours','#m-people','#m-notes'].forEach(s=>$(s).value=''); mTotal(); S.photos.m=[]; renderThumbs('m');
     toast('Saved. See it under Summary.'); loadToday(); if(S.calFromDay){ S.calFromDay=false; showTab('cal'); }
@@ -881,14 +929,19 @@ function shrink(file){
     img.onerror=()=>rej(new Error('Could not read that photo.')); img.src=url;
   });
 }
-$$('input[type=file][data-target]').forEach(inp=>inp.addEventListener('change',async e=>{
+let photoWork=Promise.resolve();
+$$('input[type=file][data-target]').forEach(inp=>inp.addEventListener('change',e=>{
   const k=inp.dataset.target;
-  const files=Array.from(inp.files||[]);
-  for(const f of files){
-    if(photoTotal(k)>=MAX_PHOTOS){ toast('Up to '+MAX_PHOTOS+' photos per entry.'); break; }
-    try{ S.photos[k].push(await shrink(f)); }catch(err){ toast(err.message); }
-  }
-  inp.value=''; renderThumbs(k);
+  const files=Array.from(inp.files||[]); inp.value='';
+  const pc=$('#'+k+'-pcount'); if(pc && files.length) pc.textContent='Adding '+files.length+' photo'+(files.length===1?'':'s')+'…';
+  photoWork=photoWork.then(async()=>{
+    for(const f of files){
+      if(photoTotal(k)>=MAX_PHOTOS){ toast('Up to '+MAX_PHOTOS+' photos per entry.'); break; }
+      try{ S.photos[k].push(await shrink(f)); }catch(err){ toast(err.message); }
+      renderThumbs(k);
+    }
+    renderThumbs(k);
+  });
 }));
 const MAX_PHOTOS=10;
 function photoTotal(k){ return S.photos[k].length + (k==='e' && S.editing ? S.editing.photos.filter(id=>!S.removePhotos.includes(id)).length : 0); }
@@ -976,7 +1029,7 @@ function openView(e){
   S.viewing=e;
   $('#v-title').textContent=e.category;
   const rows=[['Who',esc(e.name||e.email)],['Date',fmtDate(e.date)],['Time',fmtDur(e.minutes)+(e.start&&e.end?' ('+fmtTime(e.start)+'–'+fmtTime(e.end)+')':'')],
-    ['People',e.people!=null?String(e.people):'—'],['Photos',e.photos.length?String(e.photos.length):'None']];
+    ['People',e.people!=null?String(e.people):'—'],['Photos',e.photos.length?String(e.photos.length):(canEdit(e)?'None yet. Tap Edit to add some.':'None')]];
   $('#v-grid').innerHTML=rows.map(([k,v])=>'<span>'+k+'</span><span>'+v+'</span>').join('');
   $('#v-notes').classList.toggle('hidden',!e.notes); $('#v-notes').textContent=e.notes||'';
   $('#v-thumbs').innerHTML=e.photos.map(id=>'<div class="thumb" data-id="'+id+'"><img alt=""></div>').join('');
@@ -1102,7 +1155,7 @@ function edSpan(){
   if(en<st) en.setDate(en.getDate()+1);           // ended after midnight
   return { start:st.toISOString(), end:en.toISOString(), minutes:Math.round((en-st)/60000) };
 }
-function edMinutes(){ const h=Number($('#e-hours').value); return h>0? Math.round(h*60) : 0; }
+function edMinutes(){ const h=Number($('#e-hours').value); return h>0? Math.max(1,Math.round(h*4))*15 : 0; }
 function edTotal(){ const m=edMinutes(); $$('#e-chips .chip').forEach(c=>c.classList.toggle('on', Number(c.dataset.h)*60===m)); }
 $('#e-hours').addEventListener('input',edTotal);
 $$('#e-chips .chip').forEach(c=>c.onclick=()=>{ $('#e-hours').value=c.dataset.h; edTotal(); });
@@ -1113,7 +1166,7 @@ $('#e-save').onclick=async()=>{
   if(!$('#e-notes').value.trim()){ $('#e-err').textContent='Details are required.'; return; }
   const times = mins===S.editing.minutes ? {} : {minutes:mins};
   const b=$('#e-save'); busy(b,true);
-  try{ await api('updateEntry',Object.assign({id:S.editing.id,date:$('#e-date').value,category:getCat('#e-cat')},times,{
+  try{ await photoWork; await api('updateEntry',Object.assign({id:S.editing.id,date:$('#e-date').value,category:getCat('#e-cat')},times,{
          people:$('#e-people').value,notes:$('#e-notes').value,photos:S.photos.e,removePhotos:S.removePhotos}));
        $('#dlg-edit').close(); toast('Saved'); refreshAfterEdit(); }
   catch(e){ $('#e-err').textContent=e.message; } finally{ busy(b,false); }
@@ -1255,6 +1308,207 @@ $('#rep-print').onclick=()=>{
     list.map(e=>'<tr><td>'+e.date+'</td>'+(everyone?'<td>'+esc(e.name)+'</td>':'')+'<td>'+esc(e.category)+'</td><td>'+esc(e.notes)+(e.photos.length?' (📷 '+e.photos.length+')':'')+'</td><td class="n">'+(e.people==null?'':e.people)+'</td><td class="n">'+fmtDur(e.minutes)+'</td></tr>').join('')+'</table>'+
     '<p style="color:#666;margin-top:14px">Printed '+new Date().toLocaleString()+'</p>';
   window.print();
+};
+
+/* ================= reports landing ================= */
+function repShow(v){
+  S.repView=v;
+  $('#rep-home').classList.toggle('hidden',v!=='home'); $('#rep-time').classList.toggle('hidden',v!=='time'); $('#rep-ms').classList.toggle('hidden',v!=='ms');
+  if(v==='time') loadReport();
+  if(v==='ms') msInit();
+  window.scrollTo(0,0);
+}
+$$('.rep-choice').forEach(b=>b.onclick=()=>repShow(b.dataset.r));
+$$('.rep-back').forEach(b=>b.onclick=()=>repShow('home'));
+
+/* ================= ministry summary (PDF) ================= */
+function msSetPreset(p){ const [a,b]=range(p); $('#ms-from').value=iso(a); $('#ms-to').value=iso(b); $$('#ms-presets .chip').forEach(c=>c.classList.toggle('on',c.dataset.p===p)); }
+$$('#ms-presets .chip').forEach(c=>c.onclick=()=>msSetPreset(c.dataset.p));
+['#ms-from','#ms-to'].forEach(x=>$(x).addEventListener('change',()=>$$('#ms-presets .chip').forEach(c=>c.classList.remove('on'))));
+function checkList(box, allLabel, items){
+  box.innerHTML='<label class="all"><input type="checkbox" data-all checked> '+esc(allLabel)+'</label>'+
+    items.map(([v,l])=>'<label><input type="checkbox" value="'+esc(v)+'" checked> '+esc(l)+'</label>').join('');
+  const all=box.querySelector('[data-all]'), each=[...box.querySelectorAll('input:not([data-all])')];
+  all.onchange=()=>each.forEach(i=>i.checked=all.checked);
+  each.forEach(i=>i.onchange=()=>{ all.checked=each.every(x=>x.checked); });
+}
+function checked(box){ return [...box.querySelectorAll('input:not([data-all])')].filter(i=>i.checked).map(i=>i.value); }
+function msInit(){
+  if(!$('#ms-from').value) msSetPreset('lastmonth');
+  const admin=isAdmin();
+  $('#ms-people-wrap').classList.toggle('hidden',!admin);
+  if(admin && !$('#ms-people').children.length) checkList($('#ms-people'),'Everyone',(S.users||[]).filter(u=>u.status!=='disabled').map(u=>[u.email,u.name||u.email]));
+  if(!$('#ms-cats').children.length) checkList($('#ms-cats'),'All tasks',(S.categories||[]).map(c=>[c,c]));
+  $('#ms-status').textContent='';
+}
+async function loadFontB64(url){ const r=await fetch(url); if(!r.ok) throw new Error('font'); const buf=new Uint8Array(await r.arrayBuffer()); let s=''; for(let i=0;i<buf.length;i+=0x8000) s+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000)); return btoa(s); }
+async function addPoppins(doc){
+  const base=['https://cdn.jsdelivr.net/npm/@expo-google-fonts/poppins@0.4.1/','https://unpkg.com/@expo-google-fonts/poppins@0.4.1/'];
+  for(const b of base){ try{
+    if(!window.__poppins) window.__poppins={ r: await loadFontB64(b+'400Regular/Poppins_400Regular.ttf'), b: await loadFontB64(b+'600SemiBold/Poppins_600SemiBold.ttf') };
+    break; }catch(e){ console.warn('Poppins font not loaded', e); window.__poppins=null; } }
+  if(!window.__poppins) return 'helvetica';
+  doc.addFileToVFS('Poppins-Regular.ttf',window.__poppins.r); doc.addFont('Poppins-Regular.ttf','Poppins','normal');
+  doc.addFileToVFS('Poppins-SemiBold.ttf',window.__poppins.b); doc.addFont('Poppins-SemiBold.ttf','Poppins','bold');
+  return 'Poppins';
+}
+function logoPng(size){
+  return new Promise(res=>{ const sym=document.getElementById('rl-mark');
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+sym.getAttribute('viewBox')+'" width="'+size+'" height="'+size+'">'+sym.innerHTML+'</svg>';
+    const img=new Image(); img.onload=()=>{ const c=document.createElement('canvas'); c.width=c.height=size; c.getContext('2d').drawImage(img,0,0,size,size); res(c.toDataURL('image/png')); };
+    img.onerror=()=>res(null); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); });
+}
+function shrinkData(dataUrl, max){
+  return new Promise(res=>{ const img=new Image(); img.onload=()=>{ const k=Math.min(1,max/Math.max(img.width,img.height));
+    const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height); res({url:c.toDataURL('image/jpeg',0.78),w:c.width,h:c.height}); };
+    img.onerror=()=>res(null); img.src=dataUrl; });
+}
+const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const PERSON_COLORS=['#d9577a','#3f7fc8','#3a9d5d','#c9921a','#e07a2e','#7d5cc9','#23948f','#b0466f'];
+function rangeTitle(from,to){
+  const a=new Date(from+'T12:00'), b=new Date(to+'T12:00'), last=new Date(a.getFullYear(),a.getMonth()+1,0).getDate();
+  if(a.getDate()===1 && b.getMonth()===a.getMonth() && b.getFullYear()===a.getFullYear() && b.getDate()===last) return a.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const o={month:'short',day:'numeric'};
+  return a.toLocaleDateString(undefined,o)+' – '+b.toLocaleDateString(undefined,{...o,year:'numeric'});
+}
+$('#ms-make').onclick=async()=>{
+  const b=$('#ms-make'), st=$('#ms-status'); busy(b,true); st.textContent='Gathering entries…';
+  try{
+    const from=$('#ms-from').value, to=$('#ms-to').value; if(!from||!to||from>to) throw new Error('Pick a start and end date.');
+    const admin=isAdmin(), people=admin? checked($('#ms-people')) : [S.user.email], cats=checked($('#ms-cats'));
+    if(!people.length) throw new Error('Pick at least one person.'); if(!cats.length) throw new Error('Pick at least one task.');
+    const r=await api('entries',{from,to,email: admin? '' : S.user.email});
+    const list=r.entries.filter(e=>people.includes(e.email) && cats.includes(e.category))
+      .sort((x,y)=> x.date===y.date ? String(x.createdAt||'').localeCompare(String(y.createdAt||'')) : (x.date<y.date?-1:1));
+    if(!list.length) throw new Error('Nothing was logged for those people and tasks in that date range.');
+    st.textContent='Loading the PDF tools…';
+    await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+    await loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js');
+    const { jsPDF } = window.jspdf; const doc=new jsPDF({unit:'pt',format:'letter'});
+    const FONT=await addPoppins(doc); const F=(st2,sz)=>{ doc.setFont(FONT,st2); if(sz) doc.setFontSize(sz); };
+    // photos
+    const photoIds=list.flatMap(e=>e.photos.slice(0,6)).slice(0,160), pics={};
+    for(let i=0;i<photoIds.length;i++){ st.textContent='Adding photos '+(i+1)+' of '+photoIds.length+'…';
+      try{ pics[photoIds[i]]=await shrinkData(await photoUrl(photoIds[i]),900); }catch(e){} }
+    st.textContent='Laying out pages…';
+    const W=612,H=792,M=48, NAVY=[27,54,93], TXT=[33,40,52], MUT=[110,120,135];
+    const title=rangeTitle(from,to);
+    const byPerson={}; list.forEach(e=>(byPerson[e.email]=byPerson[e.email]||[]).push(e));
+    const order=Object.keys(byPerson).sort((x,y)=>(byPerson[x][0].name||x).localeCompare(byPerson[y][0].name||y));
+    const pColor={}; order.forEach((em,i)=>pColor[em]=PERSON_COLORS[i%PERSON_COLORS.length]);
+    const totalMin=list.reduce((a,e)=>a+e.minutes,0), totalPeople=list.reduce((a,e)=>a+(e.people||0),0);
+    const catNames=(S.categories||[]).filter(c=>cats.includes(c)); list.forEach(e=>{ if(!catNames.includes(e.category)) catNames.push(e.category); });
+
+    // ---- cover
+    doc.setFillColor(...NAVY); doc.rect(0,0,W,H,'F');
+    doc.setFillColor(15,36,69); doc.rect(0,H-150,W,150,'F');
+    const logo=await logoPng(480);
+    doc.setFillColor(255,255,255); doc.roundedRect(W/2-70,150,140,140,26,26,'F');
+    if(logo) doc.addImage(logo,'PNG',W/2-62,158,124,124);
+    doc.setTextColor(255,255,255); F('bold',11); doc.setCharSpace(3); doc.text('RESIDENT LIFE',W/2,336,{align:'center'}); doc.setCharSpace(0);
+    F('bold',38); doc.text('Ministry Summary',W/2,390,{align:'center'});
+    doc.setTextColor(198,214,236); F('normal',20); doc.text(title,W/2,424,{align:'center'});
+    doc.setDrawColor(230,61,56); doc.setLineWidth(3); doc.line(W/2-40,450,W/2+40,450);
+    const stats=[[hrs(totalMin)+'','hours'],[String(list.length),'entries'],[String(order.length),order.length===1?'team member':'team members'],[String(totalPeople),'people reached']];
+    stats.forEach(([n,l],i)=>{ const x=M+40+i*((W-2*M-80)/3)*1; });
+    const colW=(W-2*M)/4; stats.forEach(([n,l],i)=>{ const cx=M+colW*i+colW/2; doc.setTextColor(255,255,255); F('bold',24); doc.text(n,cx,520,{align:'center'}); doc.setTextColor(198,214,236); F('normal',10); doc.text(l,cx,538,{align:'center'}); });
+    doc.setTextColor(198,214,236); F('normal',10);
+    doc.text('Tasks: '+(cats.length===(S.categories||[]).length?'All':cats.join(', ')),W/2,H-92,{align:'center',maxWidth:W-2*M});
+    doc.text('Prepared '+new Date().toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})+' by '+(S.user.name||S.user.email),W/2,H-72,{align:'center'});
+
+    // ---- contents (filled in at the end)
+    doc.addPage(); const tocPage=doc.getNumberOfPages(); const toc=[];
+    // ---- at a glance
+    doc.addPage(); toc.push(['At a glance',doc.getNumberOfPages(),null]);
+    let y=80; doc.setTextColor(...NAVY); F('bold',22); doc.text('At a glance',M,y); y+=10;
+    doc.setTextColor(...MUT); F('normal',10); doc.text(title+' · '+order.length+(order.length===1?' person':' people'),M,y+14); y+=34;
+    const boxW=(W-2*M-3*10)/4;
+    stats.forEach(([n,l],i)=>{ const x=M+i*(boxW+10); doc.setFillColor(243,245,248); doc.roundedRect(x,y,boxW,58,10,10,'F');
+      doc.setTextColor(...NAVY); F('bold',20); doc.text(n,x+boxW/2,y+30,{align:'center'}); doc.setTextColor(...MUT); F('normal',9); doc.text(l,x+boxW/2,y+46,{align:'center'}); });
+    y+=80;
+    const head=['Person'].concat(catNames,['Total']);
+    const body=order.map(em=>{ const es=byPerson[em]; return [es[0].name||em].concat(catNames.map(c=>{ const m=es.filter(e=>e.category===c).reduce((a,e)=>a+e.minutes,0); return m?hrs(m):'–'; }), [hrs(es.reduce((a,e)=>a+e.minutes,0))]); });
+    body.push(['Total'].concat(catNames.map(c=>{ const m=list.filter(e=>e.category===c).reduce((a,e)=>a+e.minutes,0); return m?hrs(m):'–'; }),[hrs(totalMin)]));
+    doc.autoTable({startY:y,head:[head],body,theme:'plain',margin:{left:M,right:M,top:60},
+      styles:{font:FONT,fontSize:9.5,textColor:TXT,cellPadding:{top:6,bottom:6,left:6,right:6}},
+      headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold'},
+      columnStyles:Object.fromEntries(head.map((h,i)=>[i,{halign:i?'right':'left'}])),
+      didParseCell:d=>{ if(d.section==='body' && d.row.index===body.length-1){ d.cell.styles.fontStyle='bold'; d.cell.styles.fillColor=[243,245,248]; }
+                        else if(d.section==='body' && d.row.index%2) d.cell.styles.fillColor=[250,251,253];
+                        if(d.section==='body' && d.column.index===0 && d.row.index<order.length) d.cell.styles.cellPadding={top:6,bottom:6,left:18,right:6}; },
+      didDrawCell:d=>{ if(d.section==='body' && d.column.index===0 && d.row.index<order.length){ doc.setFillColor(...hex2rgb(pColor[order[d.row.index]])); doc.circle(d.cell.x+9,d.cell.y+d.cell.height/2,3.5,'F'); } } });
+    y=doc.lastAutoTable.finalY+26;
+    doc.setTextColor(...MUT); F('normal',9);
+    doc.text('Hours are rounded to the quarter hour. "People reached" adds up the number of people entered on each entry.',M,y,{maxWidth:W-2*M});
+
+    // ---- one section per person
+    const pageTop=70, pageBottom=H-50;
+    for(const em of order){
+      const es=byPerson[em], col=hex2rgb(pColor[em]), name=es[0].name||em;
+      doc.addPage(); toc.push([name,doc.getNumberOfPages(),pColor[em]]);
+      y=pageTop;
+      doc.setFillColor(...col); doc.roundedRect(M,y,W-2*M,78,12,12,'F');
+      doc.setFillColor(255,255,255); doc.setGState(new doc.GState({opacity:0.18})); doc.circle(W-M-48,y+39,26,'F'); doc.circle(W-M-92,y+58,12,'F'); doc.setGState(new doc.GState({opacity:1}));
+      doc.setTextColor(255,255,255); F('bold',22); doc.text(name,M+18,y+34);
+      const pm=es.reduce((a,e)=>a+e.minutes,0), pp=es.reduce((a,e)=>a+(e.people||0),0);
+      F('normal',11); doc.text(hrs(pm)+' hours · '+es.length+(es.length===1?' entry':' entries')+(pp?' · '+pp+' people reached':''),M+18,y+56);
+      y+=96;
+      // category chips
+      let cx=M; F('normal',9);
+      catNames.forEach(c=>{ const m=es.filter(e=>e.category===c).reduce((a,e)=>a+e.minutes,0); if(!m) return;
+        const label=c+'  '+hrs(m)+'h', w=doc.getTextWidth(label)+18; if(cx+w>W-M){ cx=M; y+=22; }
+        doc.setFillColor(...hex2rgb(catColor(c))); doc.roundedRect(cx,y,w,17,8.5,8.5,'F'); doc.setTextColor(...TXT); doc.text(label,cx+9,y+12); cx+=w+6; });
+      y+=34;
+      let lastDate='';
+      for(const e of es){
+        F('normal',10.5); const notes=doc.splitTextToSize(e.notes||'',W-2*M-14);
+        const ph=e.photos.slice(0,6).map(id=>pics[id]).filter(Boolean);
+        const thumbW=(W-2*M-14-2*8)/3, rows=Math.ceil(ph.length/3), photoH=rows? rows*(thumbW*0.72+8) : 0;
+        const need=(e.date!==lastDate?26:0)+30+notes.length*14+photoH+16;
+        if(y+need>pageBottom && y>pageTop+10){ doc.addPage(); y=pageTop; lastDate=''; }
+        if(e.date!==lastDate){ doc.setTextColor(...col); F('bold',12); doc.text(new Date(e.date+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),M,y+12); y+=26; lastDate=e.date; }
+        // entry line: category pill, hours, people
+        const y0=y;
+        F('bold',9); const cl=e.category, cw=doc.getTextWidth(cl)+16;
+        doc.setFillColor(...hex2rgb(catColor(e.category))); doc.roundedRect(M+14,y,cw,17,8.5,8.5,'F'); doc.setTextColor(...TXT); doc.text(cl,M+22,y+12);
+        F('normal',10); doc.setTextColor(...MUT);
+        doc.text(fmtDur(e.minutes)+(e.people!=null?'  ·  '+e.people+(e.people===1?' person':' people'):'')+(e.photos.length?'  ·  '+e.photos.length+(e.photos.length===1?' photo':' photos'):''),M+14+cw+10,y+12);
+        y+=28;
+        if(notes.length){ doc.setTextColor(...TXT); F('normal',10.5); doc.text(notes,M+14,y+4,{lineHeightFactor:1.35}); y+=notes.length*14+4; }
+        if(ph.length){ y+=4;
+          ph.forEach((im,i)=>{ const col3=i%3, row=Math.floor(i/3), bx=M+14+col3*(thumbW+8), by=y+row*(thumbW*0.72+8), bh=thumbW*0.72;
+            const k=Math.min(thumbW/im.w, bh/im.h), iw=im.w*k, ih=im.h*k;
+            doc.setFillColor(243,245,248); doc.roundedRect(bx,by,thumbW,bh,6,6,'F');
+            doc.addImage(im.url,'JPEG',bx+(thumbW-iw)/2,by+(bh-ih)/2,iw,ih); });
+          y+=photoH; }
+        doc.setDrawColor(...col); doc.setLineWidth(2); doc.line(M+2,y0,M+2,y-4);
+        y+=16;
+      }
+    }
+
+    // ---- contents page
+    doc.setPage(tocPage); y=90; doc.setTextColor(...NAVY); F('bold',26); doc.text('Contents',M,y); y+=40;
+    toc.forEach(([label,pg,color])=>{
+      if(color){ doc.setFillColor(...hex2rgb(color)); doc.circle(M+5,y-4,5,'F'); }
+      doc.setTextColor(...TXT); F(color?'normal':'bold',13); doc.text(label,M+(color?18:0),y);
+      const lw=doc.getTextWidth(label)+(color?18:0); doc.setTextColor(...MUT); F('normal',13); doc.text(String(pg),W-M,y,{align:'right'});
+      doc.setDrawColor(210,216,226); doc.setLineDashPattern([1,3],0); doc.setLineWidth(1); doc.line(M+lw+8,y-3,W-M-24,y-3); doc.setLineDashPattern([],0);
+      doc.link(M,y-14,W-2*M,20,{pageNumber:pg}); y+=30; });
+
+    // ---- header bar on every page but the cover
+    const N=doc.getNumberOfPages();
+    for(let i=2;i<=N;i++){ doc.setPage(i);
+      doc.setFillColor(...NAVY); doc.rect(0,0,W,34,'F');
+      if(logo) doc.addImage(logo,'PNG',M,7,20,20);
+      doc.setTextColor(255,255,255); F('bold',9.5); doc.text('Resident Life · Ministry Summary',M+28,21);
+      F('normal',9.5); doc.setTextColor(198,214,236); doc.text(title,W/2,21,{align:'center'});
+      doc.setTextColor(255,255,255); doc.text('Page '+i+' of '+N,W-M,21,{align:'right'}); }
+
+    st.textContent='Saving…';
+    await saveFile('Ministry Summary - '+title.replace(/[^\w\- ]+/g,'')+'.pdf', doc.output('blob'));
+    st.textContent='Done: '+N+' pages, '+list.length+' entries, '+Object.keys(pics).length+' photos.';
+  }catch(e){ st.textContent=''; toast(e.message); } finally{ busy(b,false); }
 };
 
 /* PDF */
