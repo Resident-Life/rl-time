@@ -115,6 +115,9 @@
   .photo-btn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--brand);font-weight:600;font-size:14px;
     border:1px dashed #b8c4d2;border-radius:10px;padding:10px 12px;margin-top:6px}
   .photo-btn input{display:none}
+  .photo-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  .photo-row .photo-btn{margin:0}
+  .photo-count{font-size:12px}
   nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#fff;border-top:1px solid var(--line);
     display:flex;padding-bottom:env(safe-area-inset-bottom)}
   nav.tabs button{flex:1;border:0;background:none;padding:10px 4px 9px;font-size:12px;color:var(--muted);cursor:pointer;
@@ -312,7 +315,7 @@
         <label for="r-people">Number of people (optional)</label>
         <input id="r-people" type="number" inputmode="numeric" min="0" placeholder="0">
         <label>Photos (optional)</label>
-        <label class="photo-btn">📷 Add photo<input type="file" accept="image/*" multiple data-target="r"></label>
+        <div class="photo-row"><label class="photo-btn">📷 Take photo<input type="file" accept="image/*" capture="environment" data-target="r"></label><label class="photo-btn">🖼️ Choose photos<input type="file" accept="image/*" multiple data-target="r"></label><span class="muted photo-count" id="r-pcount"></span></div>
         <div class="thumbs" id="r-thumbs"></div>
         <div class="btns">
           <button class="btn big" id="r-stop">■ Stop &amp; save</button>
@@ -351,23 +354,19 @@
           <div><label for="m-date">Date</label><input id="m-date" type="date"></div>
           <div><label for="m-cat">Task</label><select id="m-cat"></select></div>
         </div>
-        <div class="seg" id="m-mode"><button data-mode="hours" class="on">Hours</button><button data-mode="times">Start &amp; end time</button></div>
         <div id="m-hours-box">
           <label for="m-hours">How long (hours)</label>
           <input id="m-hours" type="number" inputmode="decimal" step="0.25" min="0.25" max="24" placeholder="e.g. 1.5">
           <div class="hchips"><button class="chip" data-h="0.25">¼ h</button><button class="chip" data-h="0.5">½ h</button><button class="chip" data-h="0.75">¾ h</button><button class="chip" data-h="1">1 h</button><button class="chip" data-h="1.5">1½ h</button><button class="chip" data-h="2">2 h</button><button class="chip" data-h="3">3 h</button></div>
         </div>
-        <div class="row hidden" id="m-times-box">
-          <div><label for="m-start">Start time</label><input id="m-start" type="time"></div>
-          <div><label for="m-end">End time</label><input id="m-end" type="time"></div>
-        </div>
+        
         <div class="row" style="align-items:flex-end">
           <div><label>Total</label><div id="m-total" style="font-weight:600;font-size:18px;padding:10px 0">—</div></div>
           <div><label for="m-people">No. of people</label><input id="m-people" type="number" inputmode="numeric" min="0" placeholder="—"></div>
         </div>
         <label for="m-notes">Details</label>
         <textarea id="m-notes" placeholder="Lunch w/ Abby, shared my story, prayed together…"></textarea>
-        <label class="photo-btn">📷 Add photo<input type="file" accept="image/*" multiple data-target="m"></label>
+        <div class="photo-row"><label class="photo-btn">📷 Take photo<input type="file" accept="image/*" capture="environment" data-target="m"></label><label class="photo-btn">🖼️ Choose photos<input type="file" accept="image/*" multiple data-target="m"></label><span class="muted photo-count" id="m-pcount"></span></div>
         <div class="thumbs" id="m-thumbs"></div>
         <div class="btns"><button class="btn" id="m-save">Save entry</button></div>
         <div class="err" id="m-err"></div>
@@ -497,19 +496,16 @@
       <div><label for="e-date">Date</label><input id="e-date" type="date"></div>
       <div><label for="e-cat">Task</label><select id="e-cat"></select></div>
     </div>
-    <div class="row">
-      <div><label for="e-start">Start time</label><input id="e-start" type="time"></div>
-      <div><label for="e-end">End time</label><input id="e-end" type="time"></div>
-    </div>
     <div class="row" style="align-items:flex-end">
-      <div><label>Total</label><div id="e-total" style="font-weight:600;font-size:18px;padding:10px 0">—</div></div>
+      <div><label for="e-hours">How long (hours)</label><input id="e-hours" type="number" inputmode="decimal" step="0.25" min="0.25" max="24"></div>
       <div><label for="e-people">No. of people</label><input id="e-people" type="number" inputmode="numeric" min="0"></div>
     </div>
+    <div class="hchips" id="e-chips"><button class="chip" data-h="0.25">¼ h</button><button class="chip" data-h="0.5">½ h</button><button class="chip" data-h="0.75">¾ h</button><button class="chip" data-h="1">1 h</button><button class="chip" data-h="1.5">1½ h</button><button class="chip" data-h="2">2 h</button><button class="chip" data-h="3">3 h</button></div>
     <label for="e-notes">Details</label>
     <textarea id="e-notes"></textarea>
     <label>Photos</label>
     <div class="thumbs" id="e-thumbs"></div>
-    <label class="photo-btn">📷 Add photo<input type="file" accept="image/*" multiple data-target="e"></label>
+    <div class="photo-row"><label class="photo-btn">📷 Take photo<input type="file" accept="image/*" capture="environment" data-target="e"></label><label class="photo-btn">🖼️ Choose photos<input type="file" accept="image/*" multiple data-target="e"></label><span class="muted photo-count" id="e-pcount"></span></div>
     <div class="muted hidden" id="e-lock" style="margin-top:10px">🔒 This entry is more than <span id="e-lock-days">7</span> days old, so it's locked. Ask your administrator if it needs a change.</div>
     <div class="err" id="e-err"></div>
     <div class="btns" style="justify-content:space-between">
@@ -786,30 +782,19 @@ function spanOf(daySel,aSel,bSel){
   if(en<st) en.setDate(en.getDate()+1);           // ended after midnight
   return { start:st.toISOString(), end:en.toISOString(), minutes:Math.round((en-st)/60000) };
 }
-let mMode = (()=>{ try{ return localStorage.getItem('rl_addmode')||'hours'; }catch(e){ return 'hours'; } })();
-function setMode(m){ mMode=m; try{ localStorage.setItem('rl_addmode',m); }catch(e){}
-  $$('#m-mode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
-  $('#m-hours-box').classList.toggle('hidden',m!=='hours'); $('#m-times-box').classList.toggle('hidden',m!=='times'); mTotal(); }
-$$('#m-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $$('#m-hours-box .chip').forEach(c=>c.onclick=()=>{ $('#m-hours').value=c.dataset.h; mTotal(); });
 function mMinutes(){ const h=Number($('#m-hours').value); return h>0? Math.round(h*4)/4*60 : 0; }
-function mTotal(){
-  if(mMode==='hours'){ const m=mMinutes(); $('#m-total').textContent=m?fmtDur(m):'—';
-    $$('#m-hours-box .chip').forEach(c=>c.classList.toggle('on', Number(c.dataset.h)*60===m)); return; }
-  const sp=spanOf('#m-date','#m-start','#m-end'); $('#m-total').textContent=sp?fmtDur(sp.minutes):'—'; }
-['#m-start','#m-end','#m-date','#m-hours'].forEach(x=>$(x).addEventListener('input',mTotal));
-setMode(mMode);
+function mTotal(){ const m=mMinutes(); $('#m-total').textContent=m?fmtDur(m):'—';
+  $$('#m-hours-box .chip').forEach(c=>c.classList.toggle('on', Number(c.dataset.h)*60===m)); }
+$('#m-hours').addEventListener('input',mTotal);
 $('#m-save').onclick=async()=>{
   $('#m-err').textContent='';
-  let sp;
-  if(mMode==='hours'){ const m=mMinutes(); if(!m){ $('#m-err').textContent='Enter how many hours (like 1.5).'; return; } sp={start:'',end:'',minutes:m}; }
-  else { sp=spanOf('#m-date','#m-start','#m-end');
-    if(!sp){ $('#m-err').textContent='Enter a start time and an end time.'; return; }
-    if(!sp.minutes){ $('#m-err').textContent='The end time must be after the start time.'; return; } }
+  const m=mMinutes(); if(!m){ $('#m-err').textContent='Enter how many hours (like 1.5).'; return; }
+  const sp={start:'',end:'',minutes:m};
   const b=$('#m-save'); busy(b,true);
   try{
     const r=await api('addEntry',{date:$('#m-date').value,category:getCat('#m-cat'),start:sp.start,end:sp.end,minutes:sp.minutes,people:$('#m-people').value,notes:$('#m-notes').value,photos:S.photos.m});
-    rememberTask(r.entry.category); ['#m-start','#m-end','#m-hours','#m-people','#m-notes'].forEach(s=>$(s).value=''); mTotal(); S.photos.m=[]; renderThumbs('m');
+    rememberTask(r.entry.category); ['#m-hours','#m-people','#m-notes'].forEach(s=>$(s).value=''); mTotal(); S.photos.m=[]; renderThumbs('m');
     toast('Entry saved'); loadToday(); if(S.calFromDay){ S.calFromDay=false; showTab('cal'); }
   }catch(e){ $('#m-err').textContent=e.message; } finally{ busy(b,false); }
 };
@@ -827,11 +812,18 @@ function shrink(file){
 }
 $$('input[type=file][data-target]').forEach(inp=>inp.addEventListener('change',async e=>{
   const k=inp.dataset.target;
-  for(const f of Array.from(inp.files||[])){ try{ S.photos[k].push(await shrink(f)); }catch(err){ toast(err.message); } }
+  const files=Array.from(inp.files||[]);
+  for(const f of files){
+    if(photoTotal(k)>=MAX_PHOTOS){ toast('Up to '+MAX_PHOTOS+' photos per entry.'); break; }
+    try{ S.photos[k].push(await shrink(f)); }catch(err){ toast(err.message); }
+  }
   inp.value=''; renderThumbs(k);
 }));
+const MAX_PHOTOS=10;
+function photoTotal(k){ return S.photos[k].length + (k==='e' && S.editing ? S.editing.photos.filter(id=>!S.removePhotos.includes(id)).length : 0); }
 function renderThumbs(k){
   const box=$('#'+k+'-thumbs');
+  const n=photoTotal(k), pc=$('#'+k+'-pcount'); if(pc) pc.textContent = n ? n+' photo'+(n===1?'':'s')+' · tap again to add more' : '';
   const existing = k==='e' && S.editing ? S.editing.photos.filter(id=>!S.removePhotos.includes(id)) : [];
   box.innerHTML = existing.map(id=>'<div class="thumb" data-id="'+id+'"><img alt=""><button data-rm-id="'+id+'">×</button></div>').join('')
     + S.photos[k].map((p,i)=>'<div class="thumb"><img src="'+p.dataUrl+'" alt=""><button data-rm="'+i+'">×</button></div>').join('');
@@ -927,7 +919,7 @@ function openEdit(e){
   $('#e-who').textContent = e.email!==S.user.email ? (e.name+' · '+e.email) : '';
   fillCats(); setCat('#e-cat', e.category);
   $('#e-date').value=e.date;
-  $('#e-start').value=hhmm(e.start); $('#e-end').value=hhmm(e.end); edTotal();
+  $('#e-hours').value=+(e.minutes/60).toFixed(2); edTotal();
   $('#e-people').value=e.people==null?'':e.people; $('#e-notes').value=e.notes||''; $('#e-err').textContent='';
   const cut=new Date(); cut.setDate(cut.getDate()-S.editDays);
   const locked = S.user.role!=='admin' && e.date < iso(cut);
@@ -945,18 +937,15 @@ function edSpan(){
   if(en<st) en.setDate(en.getDate()+1);           // ended after midnight
   return { start:st.toISOString(), end:en.toISOString(), minutes:Math.round((en-st)/60000) };
 }
-function edTotal(){
-  const sp=edSpan();
-  $('#e-total').textContent = sp ? fmtDur(sp.minutes) : (S.editing && !$('#e-start').value && !$('#e-end').value ? fmtDur(S.editing.minutes) : '—');
-}
-['#e-start','#e-end','#e-date'].forEach(x=>$(x).addEventListener('input',edTotal));
+function edMinutes(){ const h=Number($('#e-hours').value); return h>0? Math.round(h*60) : 0; }
+function edTotal(){ const m=edMinutes(); $$('#e-chips .chip').forEach(c=>c.classList.toggle('on', Number(c.dataset.h)*60===m)); }
+$('#e-hours').addEventListener('input',edTotal);
+$$('#e-chips .chip').forEach(c=>c.onclick=()=>{ $('#e-hours').value=c.dataset.h; edTotal(); });
 $('#e-cancel').onclick=()=>$('#dlg-edit').close();
 $('#e-save').onclick=async()=>{
   $('#e-err').textContent='';
-  const a=$('#e-start').value, z=$('#e-end').value;
-  if(!!a!==!!z){ $('#e-err').textContent='Enter both a start time and an end time.'; return; }
-  const sp=edSpan();
-  const times = sp ? {start:sp.start,end:sp.end,minutes:sp.minutes} : {};
+  const mins=edMinutes(); if(!mins){ $('#e-err').textContent='Enter how many hours (like 1.5).'; return; }
+  const times = mins===S.editing.minutes ? {} : {minutes:mins};
   const b=$('#e-save'); busy(b,true);
   try{ await api('updateEntry',Object.assign({id:S.editing.id,date:$('#e-date').value,category:getCat('#e-cat')},times,{
          people:$('#e-people').value,notes:$('#e-notes').value,photos:S.photos.e,removePhotos:S.removePhotos}));
