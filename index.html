@@ -1042,6 +1042,7 @@ window.addEventListener('appinstalled',()=>hideA2HS(3650));
 api('config').then(c=>{ S.cfg=c; if(c.emailHint) $('#li-email').value=c.emailHint; setupGoogleButton(); }).catch(()=>{});
 if('serviceWorker' in navigator && !inAppsScript && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 boot();
+maybeShowA2HS();   // phones see the Add to Home Screen steps on first visit, even before signing in
 })();
 </script>
 </body>
