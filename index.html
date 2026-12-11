@@ -152,7 +152,7 @@
   .cal-cell.sel .h{background:rgba(255,255,255,.2);color:#fff}
   @media (min-width:860px){ #tab-cal{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
     #tab-cal.hidden{display:none!important} #tab-cal .card{margin:0} .cal-cell{min-height:76px} }
-  @media (min-width:760px){ nav.tabs{position:static;max-width:1040px;margin:0 auto;background:transparent;border:0;justify-content:flex-start;gap:6px;padding:12px 14px 0}
+  @media (min-width:760px){ nav.tabs{position:sticky;top:var(--hdr-h,92px);z-index:5;max-width:none;margin:0;background:var(--bg);border:0;justify-content:flex-start;gap:6px;padding:12px max(14px,calc((100% - 1040px)/2 + 14px)) 10px}
     nav.tabs button{flex:none;flex-direction:row;font-size:14px;padding:8px 14px;border-radius:99px;background:#fff;box-shadow:var(--shadow)}
     nav.tabs button.on{background:var(--brand);color:#fff} nav.tabs button svg{width:18px;height:18px}
     main{padding-bottom:40px} .toast{bottom:24px} }
@@ -610,6 +610,10 @@ function playIntro(force){
   window.addEventListener('pointerdown',end,{once:true}); window.addEventListener('keydown',end,{once:true});
   setTimeout(end,2300);
 }
+/* keep the desktop tab bar pinned right under the header */
+(function(){ const h=document.querySelector('header.top'); if(!h) return;
+  const set=()=>document.documentElement.style.setProperty('--hdr-h',h.offsetHeight+'px');
+  set(); if(window.ResizeObserver) new ResizeObserver(set).observe(h); window.addEventListener('resize',set); })();
 async function boot(){
   if(!inAppsScript && !window.RL_CONFIG.apiUrl){ showLogin(); $('#li-err').textContent='RL Time is not connected yet. Ask your administrator.'; $('#li-send').disabled=true; return; }
   if(!store.get()){ showLogin(); return; }
