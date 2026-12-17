@@ -1061,7 +1061,7 @@ async function loadWeek(){
     $('#team-week-card').classList.toggle('hidden', !admin || viewingOther());
     $('#week-card').classList.toggle('hidden', viewAll());
     if(admin){
-      const people=(S.users||[]).filter(u=>u.status!=='disabled');
+      const people=(S.users||[]).filter(u=>u.status!=='disabled' && !u.hideInSummary);
       $('#team-week').innerHTML = people.length ? people.map(u=>{
         const m=by[u.email]||0, gr=userGoal(u), t=goalText(m,gr);
         const ul=r.entries.filter(e=>e.email===u.email);
@@ -1111,7 +1111,8 @@ async function loadToday(){
   try{
     // Every entry from this week (Sunday through today), newest day first, under a heading per day.
     const r=await api('entries',{from:weekStart(),to:today(),email:viewEmail()});
-    const list=r.entries.slice().sort((x,y)=> x.date===y.date ? String(y.createdAt||'').localeCompare(String(x.createdAt||'')) : (x.date<y.date?1:-1));
+    const hide=viewAll()? new Set((S.users||[]).filter(u=>u.hideInSummary).map(u=>u.email)) : new Set();
+    const list=r.entries.filter(e=>!hide.has(e.email)).sort((x,y)=> x.date===y.date ? String(y.createdAt||'').localeCompare(String(x.createdAt||'')) : (x.date<y.date?1:-1));
     const total=list.reduce((a,e)=>a+e.minutes,0);
     $('#today-total').textContent=fmtDur(total);
     const t=today(), yd=iso(new Date(Date.now()-864e5)); let html='', last='';
@@ -1578,7 +1579,7 @@ $('#rep-xlsx').onclick=async()=>{
 async function loadUsers(){
   try{
     const r=await api('users'); S.users=r.users;
-    { const me=S.users.find(x=>x.email===S.user.email); if(me) S.user.weeklyGoal=me.weeklyGoal; } loadWeek();
+    { const me=S.users.find(x=>x.email===S.user.email); if(me) S.user.weeklyGoal=me.weeklyGoal; } loadToday();   // re-draw Summary with who's hidden
     const sel=$('#rep-person'), cur=sel.value;
     sel.innerHTML='<option value="">Everyone</option>'+S.users.map(u=>'<option value="'+esc(u.email)+'">'+esc(u.name||u.email)+'</option>').join('');
     sel.value=cur||'';
@@ -1596,6 +1597,7 @@ async function loadUsers(){
         (me?'':'<button class="btn ghost small" data-act="role" data-e="'+esc(u.email)+'">'+(u.role==='admin'?'Make team member':'Make admin')+'</button>'+
         '<button class="btn ghost small" data-act="'+(u.status==='disabled'?'enable':'disable')+'" data-e="'+esc(u.email)+'">'+(u.status==='disabled'?'Re-enable':'Disable')+'</button>')+
         '<button class="btn ghost small" data-act="rename" data-e="'+esc(u.email)+'">Rename</button>'+
+        '<button class="btn ghost small" data-act="summary" data-e="'+esc(u.email)+'">'+(u.hideInSummary?'Hidden from Summary':'Shown in Summary')+'</button>'+
         '<button class="btn ghost small" data-act="goal" data-e="'+esc(u.email)+'">'+(u.weeklyGoal?'Goal: '+rangeLbl(goalRange(u.weeklyGoal))+'/week':'Goal: team default'+(S.defaultGoal?' ('+rangeLbl(goalRange(S.defaultGoal))+')':''))+'</button>'+
         '</div></div></li>';
     }).join('');
@@ -1610,6 +1612,8 @@ async function teamAct(act,email,btn){
     if(act==='role'){ await api('updateUser',{email,role:u.role==='admin'?'staff':'admin'}); }
     if(act==='disable'){ if(!await ask('Disable '+u.name+'?','They will be signed out everywhere. Their time stays in the reports.','Yes, disable')) return; await api('updateUser',{email,status:'disabled'}); }
     if(act==='enable'){ await api('updateUser',{email,status:'enabled'}); }
+    if(act==='summary'){ const r=await api('updateUser',{email,hideInSummary:!u.hideInSummary}); S.users=r.users;
+      toast(u.hideInSummary? (u.name||email)+' is back on the Summary' : (u.name||email)+' is hidden from the Summary'); }
     if(act==='goal'){ const n=prompt('Weekly hours goal for '+(u.name||email)+', like 12 or 12-15. Leave it empty to use the team goal'+(S.defaultGoal?' ('+S.defaultGoal+')':'')+'.', u.weeklyGoal||''); if(n===null) return;
       const r=await api('updateUser',{email,weeklyGoal:n}); const me=r.users.find(x=>x.email===S.user.email); if(me) S.user.weeklyGoal=me.weeklyGoal; toast('Goal saved'); loadWeek(); }
     if(act==='rename'){ const n=prompt('Name for '+email, u.name); if(!n) return; await api('updateUser',{email,name:n});
